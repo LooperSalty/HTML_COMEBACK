@@ -1,18 +1,21 @@
-use balisec::{compiler, Code};
+use html_comeback::{compiler, Code};
 use std::env;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Stdio};
 
-const AIDE: &str = "Balise 0.1.0 — compilateur natif
+const AIDE: &str = "HTML_COMEBACK 0.2.0 — compilateur natif
 
-  balisec [build] fichier.bal [-o sortie] [--release]
-  balisec run     fichier.bal [--release]
-  balisec check   fichier.bal
-  balisec rust    fichier.bal [-o sortie.rs]
-  balisec asm     fichier.bal [-o sortie.s] [--release]
+  html_comeback new     fichier.html2
+  html_comeback [build] fichier.html2 [-o sortie] [--release]
+  html_comeback test    fichier.html2 [--release]
+  html_comeback run     fichier.html2 [--release]
+  html_comeback check   fichier.html2
+  html_comeback rust    fichier.html2 [-o sortie.rs]
+  html_comeback asm     fichier.html2 [-o sortie.s] [--release]
 
+new crée un programme avec un test. test exécute les blocs <test>.
 build produit un exécutable à côté du source. run compile et exécute.
 check vérifie les types. rust écrit le code intermédiaire sur la sortie
 standard ou dans un fichier. asm génère l’assembleur de la machine.";
@@ -88,7 +91,7 @@ fn erreurs_rust(path: &Path, source: &str, code: &Code, sortie: &str) -> String 
 struct Temp(PathBuf);
 impl Temp {
     fn creer() -> Result<Self, String> {
-        let p = env::temp_dir().join(format!("balisec-{}", process::id()));
+        let p = env::temp_dir().join(format!("html_comeback-{}", process::id()));
         fs::create_dir(&p).map_err(|e| format!("{} : {e}", p.display()))?;
         Ok(Self(p))
     }
@@ -107,21 +110,33 @@ fn lancer() -> Result<i32, String> {
             return Ok(0);
         }
         Some("--version" | "-V") => {
-            println!("balisec {}", env!("CARGO_PKG_VERSION"));
+            println!("html_comeback {}", env!("CARGO_PKG_VERSION"));
             return Ok(0);
         }
-        Some("run" | "build" | "check" | "rust" | "asm") => {
+        Some("new" | "test" | "run" | "build" | "check" | "rust" | "asm") => {
             args.next().unwrap().into_string().unwrap()
         }
         _ => "build".to_owned(),
     };
     let path = PathBuf::from(args.next().ok_or(AIDE)?);
+    if commande == "new" {
+        if args.next().is_some() {
+            return Err(AIDE.into());
+        }
+        fs::File::create_new(&path)
+            .and_then(|mut file| file.write_all(include_bytes!("../exemples/depart.html2")))
+            .map_err(|e| format!("{} : {e}", path.display()))?;
+        println!("Programme créé — {}", path.display());
+        return Ok(0);
+    }
     let mut sortie = None;
     let mut release = false;
     while let Some(arg) = args.next() {
         match arg.to_str() {
             Some("--release") if !matches!(commande.as_str(), "rust" | "check") => release = true,
-            Some("-o") if sortie.is_none() && !matches!(commande.as_str(), "check" | "run") => {
+            Some("-o")
+                if sortie.is_none() && !matches!(commande.as_str(), "check" | "run" | "test") =>
+            {
                 sortie = Some(PathBuf::from(
                     args.next().ok_or("chemin manquant après -o")?,
                 ));
@@ -137,6 +152,9 @@ fn lancer() -> Result<i32, String> {
 
     let source = fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;
     let code = compiler(&source).map_err(|e| diagnostic(&path, &source, e.position, &e.message))?;
+    if commande == "test" && code.tests == 0 {
+        return Err(format!("{} — aucun bloc <test> trouvé", path.display()));
+    }
     if commande == "rust" && sortie.is_none() {
         print!("{}", code.rust);
         return Ok(0);
@@ -144,11 +162,11 @@ fn lancer() -> Result<i32, String> {
     let exe = env::consts::EXE_EXTENSION;
     let temp;
     let cible = match commande.as_str() {
-        "run" | "check" => {
+        "run" | "check" | "test" => {
             temp = Temp::creer()?;
             temp.0
                 .join("programme")
-                .with_extension(if commande == "run" { exe } else { "rmeta" })
+                .with_extension(if commande == "check" { "rmeta" } else { exe })
         }
         "asm" => sortie.unwrap_or_else(|| path.with_extension("s")),
         _ => sortie.unwrap_or_else(|| path.with_extension(exe)),
@@ -163,7 +181,7 @@ fn lancer() -> Result<i32, String> {
         rustc.args([
             "--edition=2021",
             "--crate-name",
-            "balise",
+            "html_comeback",
             "--error-format=short",
             "-A",
             "warnings",
@@ -172,6 +190,9 @@ fn lancer() -> Result<i32, String> {
         ]);
         if release {
             rustc.arg("-O");
+        }
+        if matches!(commande.as_str(), "test" | "check") && code.tests > 0 {
+            rustc.arg("--test");
         }
         if commande == "check" {
             rustc.arg("--emit=metadata");
@@ -206,7 +227,7 @@ fn lancer() -> Result<i32, String> {
         ecriture.map_err(|e| e.to_string())?;
     }
     match commande.as_str() {
-        "run" => {
+        "run" | "test" => {
             return Command::new(&cible)
                 .status()
                 .map(|s| s.code().unwrap_or(1))

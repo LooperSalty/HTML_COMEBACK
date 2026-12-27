@@ -1,24 +1,52 @@
-use balisec::compiler;
+use html_comeback::compiler;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-const CLI: &str = env!("CARGO_BIN_EXE_balisec");
+const CLI: &str = env!("CARGO_BIN_EXE_html_comeback");
+
+#[test]
+fn nouveau_programme_et_tests() {
+    let d = Dossier::creer();
+    let path = d.0.join("demo.html2");
+    let action = |cmd| Command::new(CLI).arg(cmd).arg(&path).output().unwrap();
+    sortie(action("new"));
+    assert!(!action("new").status.success());
+    sortie(action("test"));
+    let source = fs::read_to_string(&path).unwrap().replace("x * 2", "x * 3");
+    fs::write(&path, source).unwrap();
+    let res = action("test");
+    assert!(!res.status.success());
+    assert!(String::from_utf8_lossy(&res.stdout).contains("double(21) == 42"));
+    sortie(action("run"));
+}
+
+#[test]
+fn exercices_et_regression() {
+    for chemin in fs::read_dir("exercices/corriges")
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .chain([PathBuf::from("exemples/regression.html2")])
+    {
+        sortie(Command::new(CLI).arg("test").arg(chemin).output().unwrap());
+    }
+}
 
 struct Dossier(PathBuf);
 impl Dossier {
     fn creer() -> Self {
         static ID: AtomicU32 = AtomicU32::new(0);
         let id = ID.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("test balise {}-{id}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("test html_comeback {}-{id}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         Self(dir)
     }
 
     fn source(&self, instructions: &str) -> PathBuf {
-        let path = self.0.join("essai.bal");
+        let path = self.0.join("essai.html2");
         fs::write(&path, programme(instructions)).unwrap();
         path
     }
@@ -110,11 +138,11 @@ fn imbrication_limitee() {
 
 #[test]
 fn exemples_natifs() {
-    assert_eq!(executer("exemples/bonjour.bal"), "Majeur à 20 ans.\n");
-    assert_eq!(executer("exemples/tri.bal"), "-3\n0\n4\n7\n9\n");
-    assert!(executer("exemples/factorielle.bal").ends_with("10! = 3628800\n"));
+    assert_eq!(executer("exemples/bonjour.html2"), "Majeur à 20 ans.\n");
+    assert_eq!(executer("exemples/tri.html2"), "-3\n0\n4\n7\n9\n");
+    assert!(executer("exemples/factorielle.html2").ends_with("10! = 3628800\n"));
     assert_eq!(
-        executer("exemples/memoire.bal"),
+        executer("exemples/memoire.html2"),
         "Taille du pixel = 3 octets\nRGB = 16736288\n"
     );
 }
@@ -166,7 +194,7 @@ fn diagnostics_sur_le_source() {
         let res = Command::new(CLI).arg("check").arg(d.source(corps)).output().unwrap();
         let err = String::from_utf8_lossy(&res.stderr);
         assert!(!res.status.success(), "{corps}");
-        assert!(err.contains(attendu) && err.contains(&format!("essai.bal:{ligne}:1")), "{err}");
+        assert!(err.contains(attendu) && err.contains(&format!("essai.html2:{ligne}:1")), "{err}");
     }
 }
 
@@ -178,7 +206,7 @@ fn compilation_optimisee_et_entree() {
             .with_extension(std::env::consts::EXE_EXTENSION);
     sortie(
         Command::new(CLI)
-            .args(["build", "exemples/binaire.bal", "--release", "-o"])
+            .args(["build", "exemples/binaire.html2", "--release", "-o"])
             .arg(&exe)
             .output()
             .unwrap(),

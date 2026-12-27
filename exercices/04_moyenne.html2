@@ -1,0 +1,17 @@
+<programme>
+    <!-- Renvoie la moyenne de t ou 0.0 pour un tableau vide. Convertis la taille en f64. -->
+    <fonction nom="moyenne" params="t: &[f64]" retour="f64">
+        <!-- À toi de remplacer cette réponse provisoire. -->
+        <retour>0.0</retour>
+    </fonction>
+
+    <fonction nom="principal">
+        <afficher>moyenne(&[1.0, 2.0])</afficher>
+    </fonction>
+
+    <test nom="moyenne">
+        <verifier test="abs(moyenne(&[1.0, 2.0]) - 1.5) < 1e-9" />
+        <verifier test="moyenne(&[]) == 0.0" />
+        <verifier test="abs(moyenne(&[-4.0, 0.0, 1.0]) + 1.0) < 1e-9" />
+    </test>
+</programme>

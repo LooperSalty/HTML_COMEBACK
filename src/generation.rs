@@ -10,7 +10,13 @@ impl Code {
         self.positions.push(b.position);
     }
 
-    fn instructions(&mut self, parent: &Balise, niveau: usize, boucle: bool) -> Resultat<()> {
+    fn instructions(
+        &mut self,
+        parent: &Balise,
+        niveau: usize,
+        boucle: bool,
+        source: &str,
+    ) -> Resultat<()> {
         let mut suite_si = false;
         for b in &parent.enfants {
             let emit = |code: &mut Code, s: &str| code.ligne(b, niveau, s);
@@ -29,10 +35,36 @@ impl Code {
                     emit(self, &format!("let {mode}{nom}{annotation} = {valeur};"));
                 }
                 "modifier" => {
-                    b.verifier(true, &["cible", "valeur"])?;
+                    b.verifier(true, &["cible", "valeur", "op"])?;
                     let cible = expression(b.attr("cible")?)?;
                     let valeur = expression(b.attr("valeur")?)?;
-                    emit(self, &format!("{cible} = {valeur};"));
+                    let op = match b.option("op") {
+                        None => "",
+                        Some(f)
+                            if matches!(
+                                f.texte,
+                                "+" | "-" | "*" | "/" | "%" | "&" | "|" | "^" | "<<" | ">>"
+                            ) =>
+                        {
+                            f.texte
+                        }
+                        Some(f) => {
+                            return Err(erreur(f.position, "opérateur d’affectation inconnu"))
+                        }
+                    };
+                    emit(self, &format!("{cible} {op}= {valeur};"));
+                }
+                "verifier" => {
+                    b.verifier(true, &["test", "message"])?;
+                    let test = b.attr("test")?;
+                    let condition = expression(test)?;
+                    let ligne = source[..b.position].bytes().filter(|&x| x == b'\n').count() + 1;
+                    let message = b.option("message").unwrap_or(test).texte;
+                    let detail = format!("Échec ligne {ligne} — {message}");
+                    emit(
+                        self,
+                        &format!(r#"assert!({condition}, "{{}}", {detail:?});"#),
+                    );
                 }
                 "afficher" | "appel" | "retour" => {
                     if b.nom == "retour" && b.contenu.is_none() {
@@ -107,6 +139,7 @@ impl Code {
                         b,
                         niveau + 1,
                         boucle || matches!(b.nom, "pour" | "tantque"),
+                        source,
                     )?;
                     emit(self, "}");
                 }
@@ -141,13 +174,14 @@ impl Code {
     }
 }
 
-pub fn generer(racine: &Balise) -> Resultat<Code> {
+pub fn generer(racine: &Balise, source: &str) -> Resultat<Code> {
     if racine.nom != "programme" {
         return Err(erreur(racine.position, "racine <programme> attendue"));
     }
     racine.verifier(false, &[])?;
     let mut code = Code {
         rust: String::new(),
+        tests: 0,
         positions: Vec::new(),
     };
     for ligne in include_str!("lecture.rs.txt").lines() {
@@ -157,6 +191,14 @@ pub fn generer(racine: &Balise) -> Resultat<Code> {
     for b in &racine.enfants {
         match b.nom {
             "structure" => code.structure(b)?,
+            "test" => {
+                b.verifier(false, &["nom"])?;
+                let id = ident(b.attr("nom")?)?;
+                code.tests += 1;
+                code.ligne(b, 0, &format!("#[test] fn test_{id}() {{"));
+                code.instructions(b, 1, false, source)?;
+                code.ligne(b, 0, "}");
+            }
             "fonction" => {
                 b.verifier(false, &["nom", "params", "retour"])?;
                 let nom = ident(b.attr("nom")?)?;
@@ -189,10 +231,15 @@ pub fn generer(racine: &Balise) -> Resultat<Code> {
                     code.ligne(b, 0, main);
                 }
                 code.ligne(b, 0, &format!("fn {nom}({args}) -> {retour} {{"));
-                code.instructions(b, 1, false)?;
+                code.instructions(b, 1, false, source)?;
                 code.ligne(b, 0, "}");
             }
-            _ => return Err(erreur(b.position, "<fonction> ou <structure> attendu")),
+            _ => {
+                return Err(erreur(
+                    b.position,
+                    "<fonction>, <test> ou <structure> attendu",
+                ))
+            }
         }
     }
     if !principal {

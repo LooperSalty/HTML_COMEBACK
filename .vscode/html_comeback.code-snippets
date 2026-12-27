@@ -1,8 +1,8 @@
 {
-  "Programme Balise": {
+  "Programme HTML_COMEBACK": {
     "scope": "xml",
     "include": [
-      "*.bal"
+      "*.html2", "*.bal"
     ],
     "prefix": "bprog",
     "body": [
@@ -12,12 +12,12 @@
       "\t</fonction>",
       "</programme>"
     ],
-    "description": "Programme Balise"
+    "description": "Programme HTML_COMEBACK"
   },
   "Condition avec alternative": {
     "scope": "xml",
     "include": [
-      "*.bal"
+      "*.html2", "*.bal"
     ],
     "prefix": "bsi",
     "body": [
@@ -33,7 +33,7 @@
   "Boucle bornée": {
     "scope": "xml",
     "include": [
-      "*.bal"
+      "*.html2", "*.bal"
     ],
     "prefix": "bpour",
     "body": [
@@ -46,7 +46,7 @@
   "Boucle conditionnelle": {
     "scope": "xml",
     "include": [
-      "*.bal"
+      "*.html2", "*.bal"
     ],
     "prefix": "btant",
     "body": [
@@ -59,7 +59,7 @@
   "Variable modifiable": {
     "scope": "xml",
     "include": [
-      "*.bal"
+      "*.html2", "*.bal"
     ],
     "prefix": "bvar",
     "body": [
@@ -70,7 +70,7 @@
   "Variable immuable": {
     "scope": "xml",
     "include": [
-      "*.bal"
+      "*.html2", "*.bal"
     ],
     "prefix": "bfixe",
     "body": [
@@ -81,7 +81,7 @@
   "Affectation": {
     "scope": "xml",
     "include": [
-      "*.bal"
+      "*.html2", "*.bal"
     ],
     "prefix": "bmod",
     "body": [
@@ -92,7 +92,7 @@
   "Affichage": {
     "scope": "xml",
     "include": [
-      "*.bal"
+      "*.html2", "*.bal"
     ],
     "prefix": "baff",
     "body": [
@@ -103,7 +103,7 @@
   "Fonction avec retour": {
     "scope": "xml",
     "include": [
-      "*.bal"
+      "*.html2", "*.bal"
     ],
     "prefix": "bfonc",
     "body": [

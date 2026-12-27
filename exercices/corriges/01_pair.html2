@@ -1,0 +1,18 @@
+<programme>
+    <!-- Utilise le reste de la division par deux pour reconnaître les nombres pairs. -->
+    <fonction nom="pair" params="n: i32" retour="bool">
+        <retour>n % 2 == 0</retour>
+    </fonction>
+
+    <fonction nom="principal">
+        <afficher>pair(9)</afficher>
+    </fonction>
+
+    <test nom="pair">
+        <verifier test="pair(0)" />
+        <verifier test="pair(14)" />
+        <verifier test="!pair(9)" />
+        <verifier test="pair(-4)" />
+        <verifier test="!pair(-1)" />
+    </test>
+</programme>

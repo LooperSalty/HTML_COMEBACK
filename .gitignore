@@ -3,6 +3,6 @@
 *.pdb
 *.exe
 *.rmeta
-/essai.bal
+/essai.html2
 /exemples/*.rs
 /exemples/*.s

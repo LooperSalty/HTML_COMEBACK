@@ -1,0 +1,44 @@
+<programme>
+    <!-- Le modèle prédit y = pente * x + biais. -->
+    <structure nom="Droite">
+        <champ nom="pente" type="f64" />
+        <champ nom="biais" type="f64" />
+    </structure>
+
+    <fonction nom="predire" params="m: &Droite, x: f64" retour="f64">
+        <retour>m.pente * x + m.biais</retour>
+    </fonction>
+
+    <fonction nom="entrainer" params="x: &[f64], y: &[f64], tours: usize, pas: f64" retour="Droite">
+        <verifier test="longueur(x) > 0 && longueur(x) == longueur(y)" message="Il faut un résultat par entrée." />
+        <var nom="m" valeur="Droite { pente: 0.0, biais: 0.0 }" />
+        <fixe nom="n" valeur="vers(f64, longueur(x))" />
+        <pour nom="tour" de="0" a="tours">
+            <!-- Dérivées de l’erreur quadratique moyenne sur toutes les observations. -->
+            <var nom="dp" valeur="0.0" />
+            <var nom="db" valeur="0.0" />
+            <pour nom="i" de="0" a="longueur(x)">
+                <fixe nom="erreur" valeur="predire(&m, x[i]) - y[i]" />
+                <modifier cible="dp" op="+" valeur="2.0 * erreur * x[i] / n" />
+                <modifier cible="db" op="+" valeur="2.0 * erreur / n" />
+            </pour>
+            <modifier cible="m.pente" op="-" valeur="pas * dp" />
+            <modifier cible="m.biais" op="-" valeur="pas * db" />
+        </pour>
+        <retour>m</retour>
+    </fonction>
+
+    <fonction nom="principal">
+        <fixe nom="x" valeur="[-2.0, -1.0, 0.0, 1.0, 2.0]" />
+        <fixe nom="y" valeur="[-3.0, -1.0, 1.0, 3.0, 5.0]" />
+        <fixe nom="modele" valeur="entrainer(&x, &y, 100, 0.125)" />
+        <afficher>"Pente = ", modele.pente, " / biais = ", modele.biais</afficher>
+        <afficher>"Prédiction pour x = 4 : ", predire(&modele, 4.0)</afficher>
+    </fonction>
+
+    <test nom="generalisation">
+        <!-- Autre série, avec une pente négative. Le point x = 5 est inédit. -->
+        <fixe nom="m" valeur="entrainer(&[-1.0, 0.0, 1.0], &[5.0, 2.0, -1.0], 200, 0.1)" />
+        <verifier test="abs(predire(&m, 5.0) + 13.0) < 1e-8" />
+    </test>
+</programme>

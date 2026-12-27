@@ -1,0 +1,19 @@
+<programme>
+    <!-- Renvoie bas si x est trop petit, haut s’il est trop grand, et x sinon. -->
+    <fonction nom="borner" params="x: i32, bas: i32, haut: i32" retour="i32">
+        <si test="x < bas"><retour>bas</retour></si>
+        <si test="x > haut"><retour>haut</retour></si>
+        <retour>x</retour>
+    </fonction>
+
+    <fonction nom="principal">
+        <afficher>borner(15, 0, 10)</afficher>
+    </fonction>
+
+    <test nom="borner">
+        <verifier test="borner(15, 0, 10) == 10" />
+        <verifier test="borner(-6, -2, 1) == -2" />
+        <verifier test="borner(3, -1, 7) == 3" />
+        <verifier test="borner(0, 0, 0) == 0" />
+    </test>
+</programme>

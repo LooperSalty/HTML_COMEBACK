@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "balisec"
-version = "0.1.0"
+name = "html_comeback"
+version = "0.2.0"

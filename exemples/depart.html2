@@ -1,0 +1,14 @@
+<programme>
+    <fonction nom="double" params="x: i32" retour="i32">
+        <retour>x * 2</retour>
+    </fonction>
+
+    <fonction nom="principal">
+        <afficher>"Le double de 21 vaut ", double(21)</afficher>
+    </fonction>
+
+    <test nom="double_entier">
+        <verifier test="double(21) == 42" />
+        <verifier test="double(-3) == -6" message="Pense aux nombres négatifs." />
+    </test>
+</programme>

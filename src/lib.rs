@@ -25,10 +25,11 @@ struct Fragment<'a> {
 
 pub struct Code {
     pub rust: String,
+    pub tests: usize,
     /// Position en octets de la balise associée à chaque ligne générée.
     pub positions: Vec<usize>,
 }
 
 pub fn compiler(source: &str) -> Resultat<Code> {
-    generation::generer(&balises::lire(source)?)
+    generation::generer(&balises::lire(source)?, source)
 }

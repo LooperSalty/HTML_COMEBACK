@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Balise — Exécuter",
+      "label": "HTML_COMEBACK — Exécuter",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -22,7 +22,7 @@
         "clear": true
       },
       "problemMatcher": {
-        "owner": "balise",
+        "owner": "html_comeback",
         "fileLocation": "absolute",
         "pattern": {
           "regexp": "^(.+):(\\d+):(\\d+) — (.+)$",
@@ -38,7 +38,7 @@
       }
     },
     {
-      "label": "Balise — Vérifier",
+      "label": "HTML_COMEBACK — Vérifier",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -58,7 +58,7 @@
         "clear": true
       },
       "problemMatcher": {
-        "owner": "balise",
+        "owner": "html_comeback",
         "fileLocation": "absolute",
         "pattern": {
           "regexp": "^(.+):(\\d+):(\\d+) — (.+)$",
@@ -70,7 +70,7 @@
       }
     },
     {
-      "label": "Balise — Compiler en mode optimisé",
+      "label": "HTML_COMEBACK — Compiler en mode optimisé",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -91,7 +91,7 @@
         "clear": true
       },
       "problemMatcher": {
-        "owner": "balise",
+        "owner": "html_comeback",
         "fileLocation": "absolute",
         "pattern": {
           "regexp": "^(.+):(\\d+):(\\d+) — (.+)$",

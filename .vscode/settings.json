@@ -1,5 +1,6 @@
 {
   "files.associations": {
-    "*.bal": "xml"
+    "*.bal": "xml",
+    "*.html2": "xml"
   }
 }

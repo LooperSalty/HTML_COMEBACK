@@ -18,6 +18,11 @@ const RESERVES: &[&str] = &[
     "allouer",
     "liberer",
     "lire",
+    "abs",
+    "racine",
+    "exp",
+    "ln",
+    "tanh",
 ];
 
 fn identifiant(s: &str) -> bool {
@@ -61,6 +66,17 @@ fn decouper(f: Fragment<'_>) -> Resultat<Vec<Fragment<'_>>> {
                 .take_while(|x| x.is_ascii_alphanumeric() || *x == b'_')
                 .count();
             if reste[n..].starts_with('.')
+                && reste.as_bytes().get(n + 1).is_some_and(u8::is_ascii_digit)
+            {
+                n += 1;
+                n += reste[n..]
+                    .bytes()
+                    .take_while(|x| x.is_ascii_alphanumeric() || *x == b'_')
+                    .count();
+            }
+            if reste[..n].ends_with(['e', 'E'])
+                && !reste.starts_with("0x")
+                && reste[n..].starts_with(['-', '+'])
                 && reste.as_bytes().get(n + 1).is_some_and(u8::is_ascii_digit)
             {
                 n += 1;
@@ -151,6 +167,9 @@ impl<'a> Analyse<'a> {
             }
             "[" => {
                 let element = self.type_balise(niveau + 1)?;
+                if self.accepter("]") {
+                    return Ok(format!("[{element}]"));
+                }
                 self.attendre(";")?;
                 let taille = self.prendre()?;
                 if !taille.texte.bytes().all(|c| c.is_ascii_digit()) {
@@ -181,6 +200,10 @@ impl<'a> Analyse<'a> {
 
     fn appel(&mut self, t: Fragment<'a>, niveau: usize) -> Resultat<String> {
         let code = match t.texte {
+            "abs" | "racine" | "exp" | "ln" | "tanh" => {
+                let methode = if t.texte == "racine" { "sqrt" } else { t.texte };
+                format!("f64::{methode}({})", self.expr(0, niveau)?)
+            }
             "lire" => {
                 let ty = self.prendre()?;
                 if !TYPES.contains(&ty.texte) || matches!(ty.texte, "texte" | "bool") {

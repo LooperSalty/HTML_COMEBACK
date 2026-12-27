@@ -1,10 +1,24 @@
-# Balise 0.1
+# HTML_COMEBACK 0.2
 
-Balise est un langage compilé à balises françaises. Un fichier `.bal` décrit un programme natif. On écrit les instructions avec des balises comme `<si>` et les calculs avec des expressions comme `(x >> 4) & 15`.
+HTML_COMEBACK est un langage compilé à balises françaises. Un fichier `.html2` décrit un programme natif. On écrit les instructions avec des balises comme `<si>` et les calculs avec des expressions comme `(x >> 4) & 15`.
+
+## Démarrage rapide
+
+Avec Rust, Cargo et l’éditeur de liens de ta plateforme, lance ces commandes depuis le dépôt.
+
+```powershell
+cargo build --release --offline
+Copy-Item .\target\release\html_comeback.exe .\html_comeback.exe
+.\html_comeback.exe new demo.html2
+.\html_comeback.exe run demo.html2
+.\html_comeback.exe test demo.html2
+```
+
+Le format est `.html2`. Les fichiers `.bal` de la version 0.1 restent lisibles. Un navigateur web ne peut pas exécuter ce langage.
 
 ## Premier programme
 
-Enregistre ce fichier sous `essai.bal` en UTF-8 à côté de `balisec.exe`.
+Enregistre ce fichier sous `essai.html2` en UTF-8 à côté de `html_comeback.exe`.
 
 ```html
 <programme>
@@ -24,29 +38,43 @@ Enregistre ce fichier sous `essai.bal` en UTF-8 à côté de `balisec.exe`.
 Dans PowerShell, depuis le dossier du projet, lance le programme avec la première commande. Les deux suivantes créent et lancent un exécutable que tu peux conserver.
 
 ```powershell
-.\balisec.exe run .\essai.bal
-.\balisec.exe build .\essai.bal --release
+.\html_comeback.exe run .\essai.html2
+.\html_comeback.exe build .\essai.html2 --release
 .\essai.exe
 ```
 
-Pour tester immédiatement un exemple fourni, lance `.\balisec.exe run .\exemples\binaire.bal` et entre `42`. Le résultat est `42 = 0b00101010`.
+Pour tester immédiatement un exemple fourni, lance `.\html_comeback.exe run .\exemples\binaire.html2` et entre `42`. Le résultat est `42 = 0b00101010`.
 
 ## Le compilateur
 
-`balisec` analyse les balises, les types et les expressions, puis émet du Rust. Il invoque `rustc` pour vérifier les types et les emprunts, optimiser le code et produire le binaire natif. La compilation nécessite Rust et un éditeur de liens fonctionnel. Le programme compilé s’exécute sans Balise ni Rust installés.
+`html_comeback` analyse les balises, les types et les expressions, puis émet du Rust. Il invoque `rustc` pour vérifier les types et les emprunts, optimiser le code et produire le binaire natif. La compilation nécessite Rust et un éditeur de liens fonctionnel. Le programme compilé s’exécute sans HTML_COMEBACK ni Rust installés.
 
-| Commande après `.\balisec.exe` | Effet |
+| Commande après `.\html_comeback.exe` | Effet |
 |---|---|
-| `run essai.bal` | Compile dans un dossier temporaire, exécute et transmet le code de sortie. |
-| `check essai.bal` | Vérifie la syntaxe et les types sans créer d’exécutable. |
-| `build essai.bal -o test.exe` | Crée un binaire au chemin indiqué. Le mot `build` est facultatif. |
-| `rust essai.bal -o test.rs` | Écrit le code intermédiaire avant la vérification des types. Sans `-o`, l’affiche. |
-| `asm essai.bal --release` | Produit l’assembleur optimisé dans `essai.s`. |
+| `new essai.html2` | Crée un exemple modifiable avec un test. Refuse d’écraser un fichier existant. |
+| `test essai.html2` | Exécute les blocs `<test>` indépendamment de `principal`. |
+| `run essai.html2` | Compile dans un dossier temporaire, exécute et transmet le code de sortie. |
+| `check essai.html2` | Vérifie la syntaxe et les types sans créer d’exécutable. |
+| `build essai.html2 -o test.exe` | Crée un binaire au chemin indiqué. Le mot `build` est facultatif. |
+| `rust essai.html2 -o test.rs` | Écrit le code intermédiaire avant la vérification des types. Sans `-o`, l’affiche. |
+| `asm essai.html2 --release` | Produit l’assembleur optimisé dans `essai.s`. |
 | `--help` | Affiche l’aide. |
 
 `--release` active les optimisations pour `build`, `run` et `asm`. La vérification des débordements arithmétiques reste active dans les deux modes.
 
-Dans VS Code, ouvre le dossier du projet, puis un fichier `.bal`. **Ctrl+Maj+B** lance le programme actif avec Cargo. Les tâches *Balise* permettent aussi de le vérifier ou de produire un exécutable optimisé. Utilise **Ctrl+Espace** après `bprog`, `bsi`, `bpour`, `btant`, `bvar`, `bfixe`, `bmod`, `baff` ou `bfonc` pour insérer un modèle. La coloration s’appuie sur le mode XML. Utilise `balisec check` pour valider la syntaxe Balise, qui accepte notamment les opérateurs `<` et `&&` tels quels.
+Dans VS Code, ouvre le dossier du projet, puis un fichier `.html2`. **Ctrl+Maj+B** lance le programme actif avec Cargo. Les tâches *HTML_COMEBACK* permettent aussi de le vérifier ou de produire un exécutable optimisé. Utilise **Ctrl+Espace** après `bprog`, `bsi`, `bpour`, `btant`, `bvar`, `bfixe`, `bmod`, `baff` ou `bfonc` pour insérer un modèle. La coloration s’appuie sur le mode XML. Utilise `html_comeback check` pour valider la syntaxe HTML_COMEBACK, qui accepte notamment les opérateurs `<` et `&&` tels quels.
+
+## S’entraîner
+
+Ouvre [le premier exercice](exercices/01_pair.html2), remplace la réponse provisoire dans la fonction, puis lance la commande suivante.
+
+```powershell
+.\html_comeback.exe test exercices/01_pair.html2
+```
+
+En cas d’échec, lis la ligne et la condition indiquées. Recommence jusqu’à obtenir `ok`. Les quatre exercices sont volontairement incomplets. Ils portent sur la [parité](exercices/01_pair.html2), les [conditions](exercices/02_borner.html2), les [boucles](exercices/03_somme.html2) et la [moyenne](exercices/04_moyenne.html2). Les [corrigés](exercices/corriges) passent les mêmes tests.
+
+Déclare un bloc `<test nom="mon_cas">` à côté de tes fonctions. Place dedans des assertions comme `<verifier test="double(3) == 6" message="Vérifie le calcul." />`. Voir [depart.html2](exemples/depart.html2). Dans le programme principal, `<verifier>` reste actif en mode optimisé.
 
 ## Syntaxe
 
@@ -65,7 +93,7 @@ Le fichier contient un seul `<programme>` avec des fonctions et des structures. 
 
 Ce bloc affiche `Total = 10`. Le type d’une variable peut être déduit de sa valeur initiale. Les guillemets doubles délimitent les chaînes dans les expressions. Pour placer une chaîne dans un attribut, entoure l’attribut d’apostrophes comme dans `valeur='"Total = "'`.
 
-| Balise | Rôle |
+| Instruction | Rôle |
 |---|---|
 | `<fixe … />` et `<var … />` | Déclarent une variable immuable ou modifiable. |
 | `<modifier cible="t[i]" valeur="42" />` | Affecte une variable, un élément, un champ ou une valeur déréférencée. |
@@ -78,6 +106,8 @@ Ce bloc affiche `Total = 10`. Le type d’une variable peut être déduit de sa 
 | `<retour>x * 2</retour>` ou `<retour />` | Quitte la fonction avec ou sans valeur. |
 
 ### Fonctions et types
+
+Un paramètre `t: &[f64]` accepte des tableaux de longueurs différentes. Utilise `&mut [f64]` pour les modifier. L’attribut `op` de `<modifier cible="x" op="+" valeur="1" />` permet une affectation composée. Les fonctions `abs`, `racine`, `exp`, `ln` et `tanh` travaillent en `f64`. La notation scientifique comme `1e-8` est acceptée.
 
 ```html
 <fonction nom="somme" params="a: i32, b: i32" retour="i32">
@@ -115,11 +145,13 @@ Ici, `p` pointe sur le premier élément de `t`. `decale(p, 1)` avance d’un é
 
 ## Exemples complets
 
-- [bonjour.bal](exemples/bonjour.bal) montre une condition et son alternative.
-- [binaire.bal](exemples/binaire.bal) convertit une saisie décimale en huit bits.
-- [factorielle.bal](exemples/factorielle.bal) combine récursion, boucle et retour entier.
-- [tri.bal](exemples/tri.bal) trie un tableau sur place avec une référence modifiable.
-- [memoire.bal](exemples/memoire.bal) alloue un pixel, modifie ses champs, assemble une couleur RGB et libère la mémoire.
+- [regression.html2](exemples/regression.html2) apprend une droite par descente de gradient et vérifie une prédiction sur une autre série.
+
+- [bonjour.html2](exemples/bonjour.html2) montre une condition et son alternative.
+- [binaire.html2](exemples/binaire.html2) convertit une saisie décimale en huit bits.
+- [factorielle.html2](exemples/factorielle.html2) combine récursion, boucle et retour entier.
+- [tri.html2](exemples/tri.html2) trie un tableau sur place avec une référence modifiable.
+- [memoire.html2](exemples/memoire.html2) alloue un pixel, modifie ses champs, assemble une couleur RGB et libère la mémoire.
 
 ## Développement
 
@@ -128,9 +160,9 @@ Le compilateur est écrit en Rust sans dépendance Cargo externe. Cette version 
 ```powershell
 cargo test --offline
 cargo build --release --offline
-Copy-Item .\target\release\balisec.exe .\balisec.exe
+Copy-Item .\target\release\html_comeback.exe .\html_comeback.exe
 ```
 
 Le lecteur de balises se trouve dans [balises.rs](src/balises.rs), l’analyse des expressions dans [expressions.rs](src/expressions.rs), la génération dans [generation.rs](src/generation.rs) et la ligne de commande dans [main.rs](src/main.rs).
 
-La version 0.1 compile un fichier à la fois. Elle ne gère pas encore les modules, les génériques utilisateur ou les bibliothèques C externes. Les diagnostics de syntaxe indiquent la position du problème. Les erreurs remontées par Rust désignent la balise associée et peuvent contenir un détail en anglais avec le préfixe interne `b_`.
+La version 0.2 compile un fichier à la fois. Elle ne gère pas encore les modules, les génériques utilisateur ou les bibliothèques C externes. Les diagnostics de syntaxe indiquent la position du problème. Les erreurs remontées par Rust désignent la balise associée et peuvent contenir un détail en anglais avec le préfixe interne `b_`.

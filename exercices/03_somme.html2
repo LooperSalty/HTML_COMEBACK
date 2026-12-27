@@ -1,0 +1,18 @@
+<programme>
+    <!-- Additionne tous les éléments de t. La somme du tableau vide vaut zéro. -->
+    <fonction nom="somme" params="t: &[i32]" retour="i32">
+        <!-- À toi de remplacer cette réponse provisoire. -->
+        <retour>0</retour>
+    </fonction>
+
+    <fonction nom="principal">
+        <afficher>somme(&[2, 3, 5])</afficher>
+    </fonction>
+
+    <test nom="somme">
+        <verifier test="somme(&[2, 3, 5]) == 10" />
+        <verifier test="somme(&[]) == 0" />
+        <verifier test="somme(&[1, -8]) == -7" />
+        <verifier test="somme(&[7]) == 7" />
+    </test>
+</programme>

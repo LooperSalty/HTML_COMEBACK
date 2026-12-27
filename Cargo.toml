@@ -1,8 +1,8 @@
 [package]
-name = "balisec"
-version = "0.1.0"
+name = "html_comeback"
+version = "0.2.0"
 edition = "2021"
-description = "Compilateur du langage Balise"
+description = "Compilateur du langage HTML_COMEBACK"
 
 [profile.release]
 strip = true
