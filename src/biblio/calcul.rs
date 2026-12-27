@@ -1,16 +1,21 @@
-const CUDA: &str = include_str!("cuda.py");
+const GPU: &str = include_str!("gpu.py");
 
-pub fn cuda(
+pub fn moteur() -> std::process::Command {
+    let defaut = if cfg!(windows) { "python" } else { "python3" };
+    let python = std::env::var_os("HTML2_PYTHON").unwrap_or_else(|| defaut.into());
+    let mut cmd = std::process::Command::new(python);
+    cmd.args(["-P", "-c", GPU]);
+    cmd
+}
+
+pub fn entrainer_sur_gpu(
     forme: [usize; 4],
     tours: usize,
     pas: f64,
     poids: Vec<&mut f64>,
     donnees: impl Iterator<Item = f64>,
 ) -> f64 {
-    use std::{
-        io::Write,
-        process::{Command, Stdio},
-    };
+    use std::{io::Write, process::Stdio};
     assert!(
         tours > 0 && pas > 0.0 && pas.is_finite(),
         "paramètres d’entraînement invalides"
@@ -21,28 +26,24 @@ pub fn cuda(
         .chain(donnees)
         .flat_map(|x| (x as f32).to_le_bytes())
         .collect();
-    let python = std::env::var_os("HTML2_PYTHON").unwrap_or_else(|| "python".into());
-    let mut enfant = Command::new(python)
-        .args(["-P", "-c", CUDA])
+    let mut enfant = moteur()
         .args(forme.map(|v| v.to_string()))
         .arg(tours.to_string())
         .arg(pas.to_string())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
-        .expect("Python 3.11+ requis pour CUDA");
+        .expect("Python 3.11+ requis pour GPU");
     let ecriture = enfant.stdin.take().unwrap().write_all(&entree);
-    let sortie = enfant
-        .wait_with_output()
-        .expect("processus CUDA interrompu");
+    let sortie = enfant.wait_with_output().expect("processus GPU interrompu");
     assert!(
         sortie.status.success() && ecriture.is_ok(),
-        "entraînement CUDA impossible"
+        "entraînement GPU impossible"
     );
     assert_eq!(
         sortie.stdout.len(),
         4 * (poids.len() + 1),
-        "sortie CUDA incomplète"
+        "sortie GPU incomplète"
     );
     let valeurs: Vec<_> = sortie
         .stdout
@@ -51,7 +52,7 @@ pub fn cuda(
         .collect();
     assert!(
         valeurs.iter().all(|v| v.is_finite()),
-        "divergence de l’entraînement CUDA"
+        "divergence de l’entraînement GPU"
     );
     for (p, v) in poids.into_iter().zip(&valeurs[1..]) {
         *p = *v;

@@ -1,0 +1,48 @@
+<application titre="Point par point" identifiant="match" memoire="vrai">
+    <etat nom="gauche" valeur='"Lou"' />
+    <etat nom="droite" valeur='"Noé"' />
+    <etat nom="a" valeur="0" />
+    <etat nom="b" valeur="0" />
+    <etat nom="objectif" valeur="11" />
+
+    <ligne>
+        <panneau couleur="bleu">
+            <champ nom="gauche" label="Joueur de gauche" />
+            <texte role="score" valeur="a" />
+            <ligne>
+                <bouton texte="−" label="Retirer à gauche" actif="a > 0">
+                    <modifier cible="a" op="-" valeur="1" />
+                </bouton>
+                <bouton texte="+1" label="Ajouter à gauche" actif="a < objectif && b < objectif">
+                    <modifier cible="a" op="+" valeur="1" />
+                </bouton>
+            </ligne>
+        </panneau>
+        <panneau couleur="orange">
+            <champ nom="droite" label="Joueur de droite" />
+            <texte role="score" valeur="b" />
+            <ligne>
+                <bouton texte="−" label="Retirer à droite" actif="b > 0">
+                    <modifier cible="b" op="-" valeur="1" />
+                </bouton>
+                <bouton texte="+1" label="Ajouter à droite" actif="a < objectif && b < objectif">
+                    <modifier cible="b" op="+" valeur="1" />
+                </bouton>
+            </ligne>
+        </panneau>
+    </ligne>
+    <si test="a == objectif">
+        <texte role="titre" valeur='gauche + " remporte la manche !"' />
+    </si>
+    <si test="b == objectif">
+        <texte role="titre" valeur='droite + " remporte la manche !"' />
+    </si>
+    <si test="a < objectif && b < objectif">
+        <texte role="titre" valeur='"Manche en " + objectif + " points"' />
+    </si>
+    <bouton texte="Nouvelle manche" actif="a + b > 0">
+        <modifier cible="a" valeur="0" />
+        <modifier cible="b" valeur="0" />
+    </bouton>
+    <texte role="note" valeur='"Touche un prénom pour le modifier."' />
+</application>

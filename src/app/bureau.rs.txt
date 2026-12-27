@@ -1,0 +1,34 @@
+#![cfg_attr(target_os="windows",windows_subsystem="windows")]
+use std::{env,fs,process::Command};
+
+fn main() -> std::io::Result<()> {
+    // Réutiliser la même URL locale pour conserver le stockage de l'application.
+    let dossier = env::var_os("LOCALAPPDATA").or_else(||env::var_os("HOME"))
+        .map(std::path::PathBuf::from).ok_or_else(||std::io::Error::other("Dossier utilisateur absent"))?
+        .join(".html_comeback").join(ID);
+    fs::create_dir_all(&dossier)?;
+    let page=dossier.join("index.html");
+    fs::write(&page,PAGE)?;
+    if env::args().nth(1).as_deref()==Some("--chemin") {
+        println!("{}",page.display());
+        return Ok(());
+    }
+    #[cfg(target_os="windows")]
+    {
+        let url=format!("file:///{}",page.to_string_lossy().replace('\\',"/").replace('%',"%25").replace('#',"%23").replace(' ',"%20"));
+        for base in ["ProgramFiles(x86)","ProgramFiles","LOCALAPPDATA"] {
+            if let Some(dir)=env::var_os(base) {
+                for app in [r"Microsoft\Edge\Application\msedge.exe",r"Google\Chrome\Application\chrome.exe"] {
+                    let navigateur=std::path::PathBuf::from(&dir).join(app);
+                    if navigateur.is_file() && Command::new(navigateur).arg(format!("--app={url}")).spawn().is_ok(){return Ok(())}
+                }
+            }
+        }
+        Command::new("explorer.exe").arg(page).spawn()?;
+    }
+    #[cfg(target_os="macos")]
+    Command::new("open").arg(page).spawn()?;
+    #[cfg(not(any(target_os="windows",target_os="macos")))]
+    Command::new("xdg-open").arg(page).spawn()?;
+    Ok(())
+}

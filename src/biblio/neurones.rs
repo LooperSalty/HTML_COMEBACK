@@ -18,7 +18,7 @@ pub fn entrainer_gpu(r: &mut Reseau, x: &[f64], y: &[usize], tours: usize, pas: 
         .chunks_exact(n)
         .zip(y)
         .flat_map(|(ligne, &classe)| ligne.iter().copied().chain(std::iter::once(classe as f64)));
-    cuda([0, n, h, k], tours, pas, poids, donnees)
+    entrainer_sur_gpu([0, n, h, k], tours, pas, poids, donnees)
 }
 
 pub struct Reseau {

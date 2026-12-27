@@ -16,7 +16,12 @@ fn exemple(nom: &str, mode: &str) -> String {
     let err = String::from_utf8_lossy(&sortie.stderr);
     assert!(sortie.status.success(), "{mode} {nom} — {err}");
     if nom.ends_with("_gpu") {
-        assert!(err.contains("CUDA |"), "{err}");
+        assert!(
+            ["CUDA |", "MPS |", "ROCm |"]
+                .iter()
+                .any(|label| err.contains(label)),
+            "{err}"
+        );
         eprintln!("{err}");
     }
     String::from_utf8(sortie.stdout).unwrap()
@@ -105,8 +110,8 @@ fn erreurs_h2b() {
 }
 
 #[test]
-#[ignore = "Nécessite NVIDIA, Python, NumPy et PyTorch CUDA"]
-fn cuda_reel() {
+#[ignore = "Nécessite Python, NumPy et PyTorch avec CUDA, ROCm ou MPS"]
+fn gpu_reel() {
     for nom in ["xor_gpu", "texte_gpu"] {
         assert_eq!(exemple(nom, "vm"), exemple(nom, "run"));
     }

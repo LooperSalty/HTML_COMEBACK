@@ -1,3 +1,4 @@
+pub mod app;
 mod balises;
 mod biblio;
 mod expressions;
@@ -34,4 +35,12 @@ pub struct Code {
 
 pub fn compiler(source: &str) -> Resultat<Code> {
     generation::generer(&balises::lire(source)?, source)
+}
+
+pub fn diagnostic_gpu() -> std::result::Result<i32, String> {
+    biblio::calcul::moteur()
+        .arg("--probe")
+        .status()
+        .map(|s| s.code().unwrap_or(1))
+        .map_err(|e| format!("Python 3.11+ requis, vérifiez HTML2_PYTHON ({e})"))
 }

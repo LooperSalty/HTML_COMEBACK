@@ -4,6 +4,13 @@
 *.exe
 *.rmeta
 *.h2b
+__pycache__/
+*.apk
+*.jks
+*.keystore
+/exemples/*.html
+/exemples/*.pwa/
+/exemples/*.android/
 /demo.html2
 /essai.html2
 /exemples/*.rs

@@ -165,6 +165,74 @@
           "message": 4
         }
       }
+    },
+    {
+      "label": "HTML_COMEBACK — Créer la page web",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "web",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "HTML_COMEBACK — Exporter la PWA",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "mobile",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "HTML_COMEBACK — Compiler pour le bureau",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "desktop",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "HTML_COMEBACK — Compiler l’APK de test",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "apk",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
     }
   ]
 }

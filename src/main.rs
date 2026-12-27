@@ -5,11 +5,17 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Stdio};
 
-const AIDE: &str = "HTML_COMEBACK 0.3.0 — compilateur H2B et natif
+const AIDE: &str = "HTML_COMEBACK 0.4.0 — compilateur H2B et natif
 
+  html_comeback gpu      (diagnostic CUDA, ROCm ou MPS)
+  html_comeback web     app.html2 [-o page.html]
+  html_comeback desktop app.html2 [-o executable]
+  html_comeback mobile  app.html2 [-o dossier_pwa]
+  html_comeback android app.html2 [-o projet_android]
+  html_comeback apk     app.html2 [-o projet_android]
   html_comeback vm       fichier.html2 | fichier.h2b
   html_comeback bytecode fichier.html2 [-o sortie.h2b]
-  html_comeback new     fichier.html2
+  html_comeback new     fichier.html2 [--app]
   html_comeback [build] fichier.html2 [-o sortie] [--release]
   html_comeback test    fichier.html2 [--release]
   html_comeback run     fichier.html2 [--release]
@@ -112,22 +118,61 @@ fn lancer() -> Result<i32, String> {
             println!("{AIDE}");
             return Ok(0);
         }
+        Some("gpu") => return html_comeback::diagnostic_gpu(),
         Some("--version" | "-V") => {
             println!("html_comeback {}", env!("CARGO_PKG_VERSION"));
             return Ok(0);
         }
-        Some("new" | "test" | "run" | "build" | "check" | "rust" | "asm" | "vm" | "bytecode") => {
-            args.next().unwrap().into_string().unwrap()
-        }
+        Some(
+            "new" | "test" | "run" | "build" | "check" | "rust" | "asm" | "vm" | "bytecode" | "web"
+            | "desktop" | "mobile" | "android" | "apk",
+        ) => args.next().unwrap().into_string().unwrap(),
         _ => "build".to_owned(),
     };
     let path = PathBuf::from(args.next().ok_or(AIDE)?);
-    if commande == "new" {
+    if matches!(
+        commande.as_str(),
+        "web" | "desktop" | "mobile" | "android" | "apk"
+    ) {
+        let dest = match args.next() {
+            Some(s) if s == "-o" => PathBuf::from(args.next().ok_or("sortie attendue")?),
+            None => path.with_extension(match commande.as_str() {
+                "web" => "html",
+                "mobile" => "pwa",
+                "android" | "apk" => "android",
+                _ => env::consts::EXE_EXTENSION,
+            }),
+            _ => return Err(AIDE.into()),
+        };
         if args.next().is_some() {
             return Err(AIDE.into());
         }
+        let source = fs::read_to_string(&path).map_err(|e| format!("{} — {e}", path.display()))?;
+        if dest.exists() && fs::canonicalize(&dest).ok() == fs::canonicalize(&path).ok() {
+            return Err("sortie identique au source".into());
+        }
+        let app = html_comeback::app::compiler(&source, commande == "mobile")
+            .map_err(|e| diagnostic(&path, &source, e.position, &e.message))?;
+        html_comeback::app::exporter(&app, &commande, &dest)
+            .map_err(|e| format!("{} — {e}", dest.display()))?;
+        let resultat = if commande == "apk" {
+            dest.join("app-debug.apk")
+        } else {
+            dest
+        };
+        println!("Application créée — {}", resultat.display());
+        return Ok(0);
+    }
+    if commande == "new" {
+        let exemple: &[u8] = match args.next() {
+            None => include_bytes!("../exemples/depart.html2"),
+            Some(opt) if opt == "--app" && args.next().is_none() => {
+                include_bytes!("../exemples/match.html2")
+            }
+            _ => return Err(AIDE.into()),
+        };
         fs::File::create_new(&path)
-            .and_then(|mut file| file.write_all(include_bytes!("../exemples/depart.html2")))
+            .and_then(|mut file| file.write_all(exemple))
             .map_err(|e| format!("{} : {e}", path.display()))?;
         println!("Programme créé — {}", path.display());
         return Ok(0);
@@ -183,6 +228,12 @@ fn lancer() -> Result<i32, String> {
     }
 
     let source = fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;
+    if commande == "check" && html_comeback::app::est_application(&source) {
+        html_comeback::app::compiler(&source, false)
+            .map_err(|e| diagnostic(&path, &source, e.position, &e.message))?;
+        println!("{} vérifié", path.display());
+        return Ok(0);
+    }
     let code = compiler(&source).map_err(|e| diagnostic(&path, &source, e.position, &e.message))?;
     if commande == "test" && code.tests == 0 {
         return Err(format!("{} — aucun bloc <test> trouvé", path.display()));

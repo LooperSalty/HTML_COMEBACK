@@ -204,11 +204,11 @@ pub fn generer(racine: &Balise, source: &str) -> Resultat<Code> {
         if imports.contains(module) || (module == "calcul" && !imports.is_empty()) {
             code.ligne(racine, 0, &format!("mod {module} {{"));
             for ligne in contenu.lines() {
-                if ligne.starts_with("const CUDA:") {
+                if ligne.starts_with("const GPU:") {
                     code.ligne(
                         racine,
                         1,
-                        &format!("const CUDA: &str = {:?};", include_str!("biblio/cuda.py")),
+                        &format!("const GPU: &str = {:?};", include_str!("biblio/gpu.py")),
                     );
                 } else {
                     code.ligne(racine, 1, ligne);

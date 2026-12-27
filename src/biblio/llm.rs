@@ -17,7 +17,7 @@ pub fn entrainer_texte_gpu(m: &mut Modele, corpus: &str, tours: usize, pas: f64)
         .flatten()
         .chain(&mut m.position)
         .collect();
-    cuda(
+    entrainer_sur_gpu(
         forme,
         tours,
         pas,

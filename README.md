@@ -1,10 +1,10 @@
-# HTML_COMEBACK 0.3
+# HTML_COMEBACK 0.4
 
-HTML_COMEBACK est un langage compilé à balises françaises. On écrit les instructions avec des balises comme `<si>` et les calculs avec des expressions comme `(x >> 4) & 15`. Les fichiers `.html2` peuvent être compilés en bytecode H2B ou en exécutables natifs. Trois bibliothèques intégrées permettent de calculer sur des vecteurs et d’entraîner des modèles sur CPU ou sur GPU NVIDIA.
+HTML_COMEBACK est un langage compilé à balises françaises. On écrit les instructions avec des balises comme `<si>` et les calculs avec des expressions comme `(x >> 4) & 15`. Les fichiers `.html2` peuvent être compilés en bytecode H2B ou en exécutables natifs. Trois bibliothèques intégrées permettent de calculer sur des vecteurs et d’entraîner des modèles sur CPU ou sur GPU NVIDIA, AMD ou Apple Silicon. Le format `<application>` cible aussi le web, le bureau et le mobile.
 
 ## Démarrage rapide
 
-Sous Windows x64, télécharge et décompresse [l’archive de la version 0.3](https://github.com/LooperSalty/HTML_COMEBACK/releases/tag/v0.3.0). Le compilateur H2B et sa machine virtuelle sont intégrés à `html_comeback.exe`. Lance ces commandes depuis le dossier décompressé, sans installation de Rust.
+Sous Windows x64, télécharge et décompresse [l’archive de la version 0.4](https://github.com/LooperSalty/HTML_COMEBACK/releases/tag/v0.4.0). Le compilateur H2B et sa machine virtuelle sont intégrés à `html_comeback.exe`. Lance ces commandes depuis le dossier décompressé, sans installation de Rust.
 
 ```powershell
 .\html_comeback.exe new demo.html2
@@ -22,17 +22,95 @@ Copy-Item .\target\release\html_comeback.exe .\html_comeback.exe
 .\html_comeback.exe test exemples/depart.html2
 ```
 
-Le format est `.html2`. Les fichiers `.bal` de la version 0.1 restent lisibles. Un navigateur web ne peut pas exécuter ce langage.
+Sous macOS Apple Silicon et Linux, utilise un terminal dans le dossier du dépôt avec une chaîne Rust native.
+
+```sh
+cargo build --release --offline
+./target/release/html_comeback vm exemples/depart.html2
+./target/release/html_comeback web exemples/match.html2
+```
+
+Le format est `.html2`. Les fichiers `.bal` de la version 0.1 restent lisibles. Un navigateur ouvre la page produite par `web`.
+
+## Une application pour le web, le bureau et le mobile
+
+[Point par point](exemples/match.html2) est un compteur de match avec prénoms modifiables, annulation de point, annonce du gagnant et mémorisation locale. Les commandes suivantes partent du même fichier. Pour créer ta propre copie, utilise `html_comeback new mon_app.html2 --app`.
+
+```powershell
+.\html_comeback.exe check exemples/match.html2
+.\html_comeback.exe web exemples/match.html2
+.\html_comeback.exe desktop exemples/match.html2
+.\html_comeback.exe mobile exemples/match.html2
+.\html_comeback.exe android exemples/match.html2
+.\html_comeback.exe apk exemples/match.html2
+```
+
+| Commande | Fichier ou dossier produit | Prérequis |
+|---|---|---|
+| `web` | `match.html` contient l’interface, le CSS et le JavaScript. Ouvre-le dans un navigateur. | Compilateur HTML_COMEBACK seul |
+| `desktop` | `match.exe` sous Windows ou `match` sous macOS et Linux. Le lanceur intègre la page, l’extrait dans le dossier utilisateur et l’ouvre en fenêtre Edge ou Chrome sous Windows, ou dans le navigateur par défaut. | Rust et éditeur de liens à la compilation, navigateur à l’exécution |
+| `mobile` | `match.pwa/` contient une application web installable. Sers le dossier en HTTPS puis ajoute la page à l’écran d’accueil sur Android ou iOS. Le premier chargement met les fichiers en cache pour le mode hors ligne. | Navigateur compatible PWA. Pour tester localement, utilise `python -m http.server 8000 --bind 127.0.0.1 --directory exemples/match.pwa` et ouvre http://localhost:8000. |
+| `android` | `match.android/` est un projet Android Studio avec WebView locale, accessible hors ligne, sans permission Internet. | Android Studio pour ouvrir et modifier le projet |
+| `apk` | `match.android/app-debug.apk` pour Android 8 ou plus récent. La clé de développement locale reste dans le dossier généré. Ne partage pas cette clé et utilise une signature de production pour une distribution en magasin. | Python 3.11+, JDK 17 dans le PATH, SDK Android avec `platforms;android-36` et `build-tools;36.0.0`. Configure `ANDROID_HOME` si nécessaire. |
+
+L’option `-o` choisit le fichier ou le dossier de destination. Les exports remplacent les fichiers générés de même nom. Choisis un dossier dédié. L’export iPhone passe par une PWA. Cette version ne produit pas de paquet iOS natif.
+
+### Écrire une interface
+
+```html
+<application titre="Compteur" identifiant="compteur" memoire="vrai">
+    <etat nom="points" valeur="0" />
+    <texte role="score" valeur="points" />
+    <ligne>
+        <bouton texte="Retirer" actif="points > 0">
+            <modifier cible="points" op="-" valeur="1" />
+        </bouton>
+        <bouton texte="Ajouter">
+            <modifier cible="points" op="+" valeur="1" />
+        </bouton>
+    </ligne>
+    <si test="points >= 10">
+        <texte valeur='"Objectif atteint !"' />
+    </si>
+</application>
+```
+
+- `identifiant` utilise 1 à 48 caractères parmi les minuscules ASCII, les chiffres et le soulignement. Il identifie l’espace de stockage local et le paquet Android. Choisis un identifiant par application.
+- `<etat>` déclare un nombre, un booléen ou du texte. `memoire="vrai"` conserve ces valeurs entre les sessions quand le navigateur autorise le stockage local. Réserve ce stockage aux données non sensibles.
+- `<champ nom="points" label="Points" />` relie une saisie à l’état. Le rôle d’un `<texte>` peut être `score`, `titre` ou `note`.
+- `<ligne>` place les enfants côte à côte. `<panneau couleur="bleu">` accepte également `orange` ou `blanc`.
+- `<si>` contrôle l’affichage ou déclenche des actions dans un bouton. Chaque modification actualise la vue. Les expressions acceptent les états, l’arithmétique, les comparaisons, la logique, `abs` et `racine`.
+- Les applications utilisent un sous-ensemble réactif distinct de `<programme>`. Les pointeurs et les fonctions d’entraînement ne s’exécutent pas dans la page web.
 
 ## Entraîner un modèle sur GPU
 
-Les deux exemples CUDA nécessitent un GPU NVIDIA, Python 3.11 ou plus récent, NumPy et une version de PyTorch compatible CUDA. Au besoin, indique le chemin de l’interpréteur Python dans la variable d’environnement `HTML2_PYTHON`. La configuration testée utilise une RTX 4070 SUPER, Python 3.12 et PyTorch 2.11.0+cu128.
+Les deux exemples utilisent les mêmes fonctions sur chaque plateforme. Installe Python 3.11+, NumPy et la distribution PyTorch adaptée. `HTML2_PYTHON` permet de choisir l’interpréteur Python. Par défaut, le moteur appelle `python` sur Windows et `python3` ailleurs. La commande `gpu` effectue une multiplication de matrices et vérifie le gradient sur le périphérique détecté.
+
+| Matériel | Valeur de `HTML2_GPU` | Configuration |
+|---|---|---|
+| NVIDIA | `cuda` | [PyTorch CUDA](https://pytorch.org/get-started/locally/) et pilote NVIDIA compatible |
+| AMD | `rocm` | [PyTorch ROCm pour Radeon et Ryzen](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/). Vérifie le couple carte et OS dans les matrices AMD, en particulier sous Windows. [PyTorch HIP](https://docs.pytorch.org/docs/stable/notes/hip.html) utilise l’API `torch.cuda` pour les GPU AMD. |
+| Mac M1 et générations suivantes | `mps` | [PyTorch Metal](https://developer.apple.com/metal/pytorch/) avec Python arm64 et macOS compatible. Dans un environnement virtuel arm64, installe `python3 -m pip install torch numpy`. Le moteur utilise le GPU, jamais le Neural Engine. |
+
+La valeur par défaut `auto` sélectionne le moteur disponible. Une sélection explicite incompatible échoue. Exemple sur Mac après compilation du projet, en remplaçant `mps` par `rocm` sur une machine AMD sous Linux.
+
+```sh
+export HTML2_GPU=mps
+./target/release/html_comeback gpu
+./target/release/html_comeback vm exemples/xor_gpu.html2
+./target/release/html_comeback vm exemples/texte_gpu.html2
+```
+
+Sous Windows dans PowerShell, utilise la détection automatique ou choisis `rocm` ou `cuda`.
 
 ```powershell
-python -c "import torch, numpy; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+$env:HTML2_GPU = "auto"
+.\html_comeback.exe gpu
 .\html_comeback.exe vm exemples/xor_gpu.html2
 .\html_comeback.exe vm exemples/texte_gpu.html2
 ```
+
+Les deux entraînements ont été testés sur RTX 4070 SUPER avec PyTorch 2.11.0+cu128. La sélection ROCm et MPS a été testée avec des périphériques simulés. Pour valider le matériel local, lance le diagnostic puis les deux exemples.
 
 Le [réseau XOR](exemples/xor_gpu.html2) apprend à distinguer deux classes. Le [modèle de texte](exemples/texte_gpu.html2) prédit le prochain caractère. Voici un programme complet.
 
@@ -48,7 +126,7 @@ Le [réseau XOR](exemples/xor_gpu.html2) apprend à distinguer deux classes. Le 
 </programme>
 ```
 
-L’entraînement lance [le moteur PyTorch](src/biblio/cuda.py) embarqué dans le programme. Il transfère les données et les poids en FP32 sur CUDA, calcule les prédictions, la perte et les gradients, puis met à jour les poids avec Adam. Il vérifie le périphérique des tenseurs et affiche le GPU et la perte initiale et finale. En cas d’indisponibilité de CUDA, la commande échoue. La préparation des données et la génération après entraînement utilisent le CPU. Les poids restent en mémoire jusqu’à la fin du programme. Sur ces très petits exemples, le démarrage de Python peut prendre plus de temps que le calcul CPU.
+L’entraînement lance [le moteur PyTorch](src/biblio/gpu.py) embarqué dans le programme. Il transfère les données et les poids en FP32 sur le GPU choisi, calcule les prédictions, la perte et les gradients, puis met à jour les poids avec Adam. Il vérifie le périphérique des tenseurs et affiche le GPU et la perte initiale et finale. En cas d’indisponibilité du moteur demandé, la commande échoue. La préparation des données et la génération après entraînement utilisent le CPU. Les poids restent en mémoire jusqu’à la fin du programme. Sur ces très petits exemples, le démarrage de Python peut prendre plus de temps que le calcul CPU.
 
 ### Bibliothèques
 
@@ -97,7 +175,7 @@ Pour tester immédiatement un exemple fourni, lance `.\html_comeback.exe run .\e
 
 Le [compilateur autonome](src/vm/compilation.rs) transforme directement les instructions et les expressions en bytecode H2B. Sa [machine virtuelle à pile](src/vm/execution.rs) gère les appels récursifs, les conditions, les boucles, les tableaux et les bibliothèques. Elle travaille avec des entiers signés de 64 bits, des réels de 64 bits, du texte et des booléens. Les annotations ne sont pas toutes vérifiées et les largeurs d’entier ne sont pas imposées. Les blocs de tests sont ignorés par la VM.
 
-Le mode natif émet du Rust et invoque `rustc` pour vérifier les types et les emprunts, optimiser le code et produire le binaire. Utilise ce mode pour les structures, les pointeurs, les paramètres utilisateur `&mut` et les tests. Les exécutables natifs fonctionnent sans Rust installé. Les appels GPU gardent leur dépendance à Python et PyTorch CUDA.
+Le mode natif émet du Rust et invoque `rustc` pour vérifier les types et les emprunts, optimiser le code et produire le binaire. Utilise ce mode pour les structures, les pointeurs, les paramètres utilisateur `&mut` et les tests. Les exécutables natifs fonctionnent sans Rust installé. Les appels GPU gardent leur dépendance à Python et PyTorch.
 
 | Commande après `.\html_comeback.exe` | Effet |
 |---|---|
@@ -211,12 +289,16 @@ Le compilateur est écrit en Rust sans dépendance Cargo externe. Cette version 
 
 ```powershell
 cargo test --offline
-# Test facultatif des deux entraînements CUDA en mode H2B et natif
-cargo test --offline --test autonome cuda_reel -- --ignored --nocapture
+python -m unittest discover -s tests -p test_gpu.py
+# Vérification Chromium avec Python Playwright et Chromium installés
+cargo build --offline
+python tests/interface.py
+# Test facultatif des deux entraînements GPU en mode H2B et natif
+cargo test --offline --test autonome gpu_reel -- --ignored --nocapture
 cargo build --release --offline
 Copy-Item .\target\release\html_comeback.exe .\html_comeback.exe
 ```
 
 Le lecteur de balises se trouve dans [balises.rs](src/balises.rs), l’analyse des expressions dans [expressions.rs](src/expressions.rs), la génération dans [generation.rs](src/generation.rs) et la ligne de commande dans [main.rs](src/main.rs).
 
-La version 0.3 compile un fichier à la fois. Les imports sont limités aux bibliothèques intégrées. Les diagnostics de syntaxe indiquent la position du problème. Les erreurs remontées par Rust désignent la balise associée et peuvent contenir un détail en anglais avec le préfixe interne `b_`.
+La version 0.4 compile un fichier à la fois. Les imports sont limités aux bibliothèques intégrées. Les diagnostics de syntaxe indiquent la position du problème. Les erreurs remontées par Rust désignent la balise associée et peuvent contenir un détail en anglais avec le préfixe interne `b_`.
