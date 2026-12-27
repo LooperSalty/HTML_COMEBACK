@@ -1,0 +1,106 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Balise — Exécuter",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "run",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "clear": true
+      },
+      "problemMatcher": {
+        "owner": "balise",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+) — (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Balise — Vérifier",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "check",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "focus": false,
+        "clear": true
+      },
+      "problemMatcher": {
+        "owner": "balise",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+) — (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
+    },
+    {
+      "label": "Balise — Compiler en mode optimisé",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "build",
+        "${file}",
+        "--release"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "focus": false,
+        "clear": true
+      },
+      "problemMatcher": {
+        "owner": "balise",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+) — (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
+    }
+  ]
+}

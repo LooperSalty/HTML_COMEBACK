@@ -1,0 +1,116 @@
+{
+  "Programme Balise": {
+    "scope": "xml",
+    "include": [
+      "*.bal"
+    ],
+    "prefix": "bprog",
+    "body": [
+      "<programme>",
+      "\t<fonction nom=\"principal\">",
+      "\t\t$0",
+      "\t</fonction>",
+      "</programme>"
+    ],
+    "description": "Programme Balise"
+  },
+  "Condition avec alternative": {
+    "scope": "xml",
+    "include": [
+      "*.bal"
+    ],
+    "prefix": "bsi",
+    "body": [
+      "<si test=\"${1:x > 0}\">",
+      "\t$2",
+      "</si>",
+      "<sinon>",
+      "\t$0",
+      "</sinon>"
+    ],
+    "description": "Condition avec alternative"
+  },
+  "Boucle bornée": {
+    "scope": "xml",
+    "include": [
+      "*.bal"
+    ],
+    "prefix": "bpour",
+    "body": [
+      "<pour nom=\"${1:i}\" de=\"${2:0}\" a=\"${3:10}\">",
+      "\t$0",
+      "</pour>"
+    ],
+    "description": "Boucle bornée"
+  },
+  "Boucle conditionnelle": {
+    "scope": "xml",
+    "include": [
+      "*.bal"
+    ],
+    "prefix": "btant",
+    "body": [
+      "<tantque test=\"${1:x > 0}\">",
+      "\t$0",
+      "</tantque>"
+    ],
+    "description": "Boucle conditionnelle"
+  },
+  "Variable modifiable": {
+    "scope": "xml",
+    "include": [
+      "*.bal"
+    ],
+    "prefix": "bvar",
+    "body": [
+      "<var nom=\"${1:x}\" type=\"${2:i32}\" valeur=\"${3:0}\" />$0"
+    ],
+    "description": "Variable modifiable"
+  },
+  "Variable immuable": {
+    "scope": "xml",
+    "include": [
+      "*.bal"
+    ],
+    "prefix": "bfixe",
+    "body": [
+      "<fixe nom=\"${1:x}\" type=\"${2:i32}\" valeur=\"${3:0}\" />$0"
+    ],
+    "description": "Variable immuable"
+  },
+  "Affectation": {
+    "scope": "xml",
+    "include": [
+      "*.bal"
+    ],
+    "prefix": "bmod",
+    "body": [
+      "<modifier cible=\"${1:x}\" valeur=\"${2:$1 + 1}\" />$0"
+    ],
+    "description": "Affectation"
+  },
+  "Affichage": {
+    "scope": "xml",
+    "include": [
+      "*.bal"
+    ],
+    "prefix": "baff",
+    "body": [
+      "<afficher>${1:\"Bonjour\"}</afficher>$0"
+    ],
+    "description": "Affichage"
+  },
+  "Fonction avec retour": {
+    "scope": "xml",
+    "include": [
+      "*.bal"
+    ],
+    "prefix": "bfonc",
+    "body": [
+      "<fonction nom=\"${1:double}\" params=\"${2:x: i32}\" retour=\"${3:i32}\">",
+      "\t<retour>${4:x * 2}</retour>",
+      "</fonction>$0"
+    ],
+    "description": "Fonction avec retour"
+  }
+}

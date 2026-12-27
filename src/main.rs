@@ -1,0 +1,229 @@
+use balisec::{compiler, Code};
+use std::env;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{self, Command, Stdio};
+
+const AIDE: &str = "Balise 0.1.0 — compilateur natif
+
+  balisec [build] fichier.bal [-o sortie] [--release]
+  balisec run     fichier.bal [--release]
+  balisec check   fichier.bal
+  balisec rust    fichier.bal [-o sortie.rs]
+  balisec asm     fichier.bal [-o sortie.s] [--release]
+
+build produit un exécutable à côté du source. run compile et exécute.
+check vérifie les types. rust écrit le code intermédiaire sur la sortie
+standard ou dans un fichier. asm génère l’assembleur de la machine.";
+
+fn diagnostic(path: &Path, source: &str, pos: usize, message: &str) -> String {
+    let avant = &source[..pos];
+    let ligne = avant.bytes().filter(|c| *c == b'\n').count() + 1;
+    let prefixe = avant.rsplit('\n').next().unwrap();
+    let col = prefixe.chars().count() + 1;
+    let espace: String = prefixe
+        .chars()
+        .map(|c| if c == '\t' { '\t' } else { ' ' })
+        .collect();
+    let texte = source[pos - prefixe.len()..]
+        .split('\n')
+        .next()
+        .unwrap()
+        .trim_end();
+    format!(
+        "{}:{ligne}:{col} — {message}\n  | {texte}\n  | {espace}^",
+        path.display()
+    )
+}
+
+fn erreurs_rust(path: &Path, source: &str, code: &Code, sortie: &str) -> String {
+    let mut messages = vec![];
+    for ligne in sortie.lines() {
+        let Some(info) = ligne.strip_prefix("<anon>:") else {
+            continue;
+        };
+        let mut morceaux = info.splitn(3, ':');
+        let Some(n) = morceaux.next().and_then(|s| s.parse::<usize>().ok()) else {
+            continue;
+        };
+        let Some(&pos) = code.positions.get(n.saturating_sub(1)) else {
+            continue;
+        };
+        let Some(msg) = morceaux.nth(1) else {
+            continue;
+        };
+        let msg = msg.trim();
+        let titre = if msg.starts_with("error[E0133]") {
+            "opération réservée à <dangereux>"
+        } else if msg.starts_with("error[E0308]") {
+            "types incompatibles"
+        } else if msg.starts_with("error[E0425]") {
+            "nom inconnu"
+        } else if msg.starts_with("error[E0384]") {
+            "variable immuable, utilisez <var> pour la modifier"
+        } else if msg.starts_with("error[E0499]") || msg.starts_with("error[E0502]") {
+            "emprunts incompatibles"
+        } else if msg.starts_with("error[E0382]") {
+            "valeur déjà déplacée"
+        } else if msg.starts_with("error[E0061]") {
+            "nombre d’arguments incorrect"
+        } else if msg.starts_with("error[E0277]") {
+            "opération incompatible avec ce type"
+        } else if msg.starts_with("error") {
+            "erreur de compilation"
+        } else {
+            continue;
+        };
+        messages.push(diagnostic(path, source, pos, &format!("{titre}\n  {msg}")));
+    }
+    if messages.is_empty() {
+        sortie.to_string()
+    } else {
+        messages.join("\n")
+    }
+}
+
+// Dossier propre à cette invocation, y compris si plusieurs compilations sont lancées ensemble.
+struct Temp(PathBuf);
+impl Temp {
+    fn creer() -> Result<Self, String> {
+        let p = env::temp_dir().join(format!("balisec-{}", process::id()));
+        fs::create_dir(&p).map_err(|e| format!("{} : {e}", p.display()))?;
+        Ok(Self(p))
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn lancer() -> Result<i32, String> {
+    let mut args = env::args_os().skip(1).peekable();
+    let commande = match args.peek().and_then(|s| s.to_str()) {
+        None | Some("-h" | "--help" | "aide") => {
+            println!("{AIDE}");
+            return Ok(0);
+        }
+        Some("--version" | "-V") => {
+            println!("balisec {}", env!("CARGO_PKG_VERSION"));
+            return Ok(0);
+        }
+        Some("run" | "build" | "check" | "rust" | "asm") => {
+            args.next().unwrap().into_string().unwrap()
+        }
+        _ => "build".to_owned(),
+    };
+    let path = PathBuf::from(args.next().ok_or(AIDE)?);
+    let mut sortie = None;
+    let mut release = false;
+    while let Some(arg) = args.next() {
+        match arg.to_str() {
+            Some("--release") if !matches!(commande.as_str(), "rust" | "check") => release = true,
+            Some("-o") if sortie.is_none() && !matches!(commande.as_str(), "check" | "run") => {
+                sortie = Some(PathBuf::from(
+                    args.next().ok_or("chemin manquant après -o")?,
+                ));
+            }
+            _ => {
+                return Err(format!(
+                    "option invalide « {} »\n{AIDE}",
+                    arg.to_string_lossy()
+                ))
+            }
+        }
+    }
+
+    let source = fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;
+    let code = compiler(&source).map_err(|e| diagnostic(&path, &source, e.position, &e.message))?;
+    if commande == "rust" && sortie.is_none() {
+        print!("{}", code.rust);
+        return Ok(0);
+    }
+    let exe = env::consts::EXE_EXTENSION;
+    let temp;
+    let cible = match commande.as_str() {
+        "run" | "check" => {
+            temp = Temp::creer()?;
+            temp.0
+                .join("programme")
+                .with_extension(if commande == "run" { exe } else { "rmeta" })
+        }
+        "asm" => sortie.unwrap_or_else(|| path.with_extension("s")),
+        _ => sortie.unwrap_or_else(|| path.with_extension(exe)),
+    };
+    if cible.exists() && fs::canonicalize(&cible).ok() == fs::canonicalize(&path).ok() {
+        return Err("le fichier de sortie écraserait le source".into());
+    }
+    if commande == "rust" {
+        fs::write(&cible, &code.rust).map_err(|e| e.to_string())?;
+    } else {
+        let mut rustc = Command::new("rustc");
+        rustc.args([
+            "--edition=2021",
+            "--crate-name",
+            "balise",
+            "--error-format=short",
+            "-A",
+            "warnings",
+            "-C",
+            "overflow-checks=yes",
+        ]);
+        if release {
+            rustc.arg("-O");
+        }
+        if commande == "check" {
+            rustc.arg("--emit=metadata");
+        }
+        if commande == "asm" {
+            rustc.arg("--emit=asm");
+        }
+        let mut compilation = rustc
+            .arg("-o")
+            .arg(&cible)
+            .arg("-")
+            .stdin(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| {
+                format!("impossible de lancer rustc. Vérifiez votre installation Rust ({e})")
+            })?;
+        let ecriture = compilation
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(code.rust.as_bytes());
+        let res = compilation.wait_with_output().map_err(|e| e.to_string())?;
+        if !res.status.success() {
+            return Err(erreurs_rust(
+                &path,
+                &source,
+                &code,
+                &String::from_utf8_lossy(&res.stderr),
+            ));
+        }
+        ecriture.map_err(|e| e.to_string())?;
+    }
+    match commande.as_str() {
+        "run" => {
+            return Command::new(&cible)
+                .status()
+                .map(|s| s.code().unwrap_or(1))
+                .map_err(|e| format!("exécution impossible ({e})"))
+        }
+        "check" => println!("{} vérifié", path.display()),
+        _ => println!("Fichier créé — {}", cible.display()),
+    }
+    Ok(0)
+}
+
+fn main() {
+    match lancer() {
+        Ok(code) => process::exit(code),
+        Err(e) => {
+            eprintln!("{e}");
+            process::exit(1);
+        }
+    }
+}

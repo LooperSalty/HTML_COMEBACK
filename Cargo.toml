@@ -1,0 +1,8 @@
+[package]
+name = "balisec"
+version = "0.1.0"
+edition = "2021"
+description = "Compilateur du langage Balise"
+
+[profile.release]
+strip = true

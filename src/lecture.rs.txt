@@ -1,0 +1,10 @@
+fn lire_nombre<T: std::str::FromStr>() -> T {
+    let mut ligne = String::new();
+    if std::io::stdin().read_line(&mut ligne).is_ok() {
+        if let Ok(n) = ligne.trim().parse() {
+            return n;
+        }
+    }
+    eprintln!("Entrée invalide, nombre de type {} attendu.", std::any::type_name::<T>());
+    std::process::exit(1)
+}

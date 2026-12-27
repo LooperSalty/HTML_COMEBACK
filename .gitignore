@@ -1,0 +1,8 @@
+/target/
+/.playwright-mcp/
+*.pdb
+*.exe
+*.rmeta
+/essai.bal
+/exemples/*.rs
+/exemples/*.s
