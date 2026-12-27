@@ -1,0 +1,16 @@
+<programme>
+    <importer nom="neurones" />
+    <fonction nom="principal">
+        <var nom="r" valeur="reseau(2, 8, 2)" />
+        <!-- Chaque paire consécutive représente un exemple. -->
+        <fixe nom="x" valeur="[0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0]" />
+        <fixe nom="y" valeur="[0, 1, 1, 0]" />
+        <fixe nom="perte" valeur="entrainer_gpu(&mut r, &x, &y, 250, 0.05)" />
+        <verifier test="perte < 0.02" />
+        <verifier test="classe(&r, &[0.0, 0.0]) == 0" />
+        <verifier test="classe(&r, &[0.0, 1.0]) == 1" />
+        <verifier test="classe(&r, &[1.0, 0.0]) == 1" />
+        <verifier test="classe(&r, &[1.0, 1.0]) == 0" />
+        <afficher>"XOR appris sur GPU, 4 cas sur 4."</afficher>
+    </fonction>
+</programme>

@@ -5,8 +5,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Stdio};
 
-const AIDE: &str = "HTML_COMEBACK 0.2.0 — compilateur natif
+const AIDE: &str = "HTML_COMEBACK 0.3.0 — compilateur H2B et natif
 
+  html_comeback vm       fichier.html2 | fichier.h2b
+  html_comeback bytecode fichier.html2 [-o sortie.h2b]
   html_comeback new     fichier.html2
   html_comeback [build] fichier.html2 [-o sortie] [--release]
   html_comeback test    fichier.html2 [--release]
@@ -15,6 +17,7 @@ const AIDE: &str = "HTML_COMEBACK 0.2.0 — compilateur natif
   html_comeback rust    fichier.html2 [-o sortie.rs]
   html_comeback asm     fichier.html2 [-o sortie.s] [--release]
 
+vm exécute sans rustc. bytecode produit un fichier H2B autonome.
 new crée un programme avec un test. test exécute les blocs <test>.
 build produit un exécutable à côté du source. run compile et exécute.
 check vérifie les types. rust écrit le code intermédiaire sur la sortie
@@ -113,7 +116,7 @@ fn lancer() -> Result<i32, String> {
             println!("html_comeback {}", env!("CARGO_PKG_VERSION"));
             return Ok(0);
         }
-        Some("new" | "test" | "run" | "build" | "check" | "rust" | "asm") => {
+        Some("new" | "test" | "run" | "build" | "check" | "rust" | "asm" | "vm" | "bytecode") => {
             args.next().unwrap().into_string().unwrap()
         }
         _ => "build".to_owned(),
@@ -127,6 +130,35 @@ fn lancer() -> Result<i32, String> {
             .and_then(|mut file| file.write_all(include_bytes!("../exemples/depart.html2")))
             .map_err(|e| format!("{} : {e}", path.display()))?;
         println!("Programme créé — {}", path.display());
+        return Ok(0);
+    }
+    if matches!(commande.as_str(), "vm" | "bytecode") {
+        let vm = commande == "vm";
+        let cible = match args.next() {
+            None => path.with_extension("h2b"),
+            Some(s) if !vm && s == "-o" => PathBuf::from(args.next().ok_or("sortie attendue")?),
+            _ => return Err(AIDE.into()),
+        };
+        if args.next().is_some() {
+            return Err(AIDE.into());
+        }
+        let contenu = fs::read(&path).map_err(|e| format!("{} : {e}", path.display()))?;
+        if vm
+            && (contenu.starts_with(b"H2B\x01") || path.extension().is_some_and(|ext| ext == "h2b"))
+        {
+            return html_comeback::vm::executer(&contenu);
+        }
+        let source = std::str::from_utf8(&contenu).map_err(|_| "source UTF-8 attendu")?;
+        let octets = html_comeback::vm::compiler(source)
+            .map_err(|e| diagnostic(&path, source, e.position, &e.message))?;
+        if vm {
+            return html_comeback::vm::executer(&octets);
+        }
+        if cible.exists() && fs::canonicalize(&cible).ok() == fs::canonicalize(&path).ok() {
+            return Err("sortie identique au source".into());
+        }
+        fs::write(&cible, octets).map_err(|e| e.to_string())?;
+        println!("Fichier créé — {}", cible.display());
         return Ok(0);
     }
     let mut sortie = None;

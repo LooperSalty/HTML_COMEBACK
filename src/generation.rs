@@ -188,8 +188,43 @@ pub fn generer(racine: &Balise, source: &str) -> Resultat<Code> {
         code.ligne(racine, 0, ligne);
     }
     let mut principal = false;
+    let mut imports = std::collections::BTreeSet::new();
+    for b in racine.enfants.iter().filter(|b| b.nom == "importer") {
+        b.verifier(true, &["nom"])?;
+        let nom = b.attr("nom")?.texte;
+        if !crate::biblio::MODULES.iter().any(|m| m.0 == nom) {
+            return Err(erreur(
+                b.position,
+                format!("bibliothèque « {nom} » inconnue"),
+            ));
+        }
+        imports.insert(nom);
+    }
+    for &(module, contenu, noms) in crate::biblio::MODULES {
+        if imports.contains(module) || (module == "calcul" && !imports.is_empty()) {
+            code.ligne(racine, 0, &format!("mod {module} {{"));
+            for ligne in contenu.lines() {
+                if ligne.starts_with("const CUDA:") {
+                    code.ligne(
+                        racine,
+                        1,
+                        &format!("const CUDA: &str = {:?};", include_str!("biblio/cuda.py")),
+                    );
+                } else {
+                    code.ligne(racine, 1, ligne);
+                }
+            }
+            code.ligne(racine, 0, "}");
+            if imports.contains(module) {
+                for nom in noms {
+                    code.ligne(racine, 0, &format!("use {module}::{nom} as b_{nom};"));
+                }
+            }
+        }
+    }
     for b in &racine.enfants {
         match b.nom {
+            "importer" => continue,
             "structure" => code.structure(b)?,
             "test" => {
                 b.verifier(false, &["nom"])?;

@@ -2,7 +2,8 @@
   "Programme HTML_COMEBACK": {
     "scope": "xml",
     "include": [
-      "*.html2", "*.bal"
+      "*.html2",
+      "*.bal"
     ],
     "prefix": "bprog",
     "body": [
@@ -17,7 +18,8 @@
   "Condition avec alternative": {
     "scope": "xml",
     "include": [
-      "*.html2", "*.bal"
+      "*.html2",
+      "*.bal"
     ],
     "prefix": "bsi",
     "body": [
@@ -33,7 +35,8 @@
   "Boucle bornée": {
     "scope": "xml",
     "include": [
-      "*.html2", "*.bal"
+      "*.html2",
+      "*.bal"
     ],
     "prefix": "bpour",
     "body": [
@@ -46,7 +49,8 @@
   "Boucle conditionnelle": {
     "scope": "xml",
     "include": [
-      "*.html2", "*.bal"
+      "*.html2",
+      "*.bal"
     ],
     "prefix": "btant",
     "body": [
@@ -59,7 +63,8 @@
   "Variable modifiable": {
     "scope": "xml",
     "include": [
-      "*.html2", "*.bal"
+      "*.html2",
+      "*.bal"
     ],
     "prefix": "bvar",
     "body": [
@@ -70,7 +75,8 @@
   "Variable immuable": {
     "scope": "xml",
     "include": [
-      "*.html2", "*.bal"
+      "*.html2",
+      "*.bal"
     ],
     "prefix": "bfixe",
     "body": [
@@ -81,7 +87,8 @@
   "Affectation": {
     "scope": "xml",
     "include": [
-      "*.html2", "*.bal"
+      "*.html2",
+      "*.bal"
     ],
     "prefix": "bmod",
     "body": [
@@ -92,7 +99,8 @@
   "Affichage": {
     "scope": "xml",
     "include": [
-      "*.html2", "*.bal"
+      "*.html2",
+      "*.bal"
     ],
     "prefix": "baff",
     "body": [
@@ -103,7 +111,8 @@
   "Fonction avec retour": {
     "scope": "xml",
     "include": [
-      "*.html2", "*.bal"
+      "*.html2",
+      "*.bal"
     ],
     "prefix": "bfonc",
     "body": [
@@ -112,5 +121,29 @@
       "</fonction>$0"
     ],
     "description": "Fonction avec retour"
+  },
+  "Importer une bibliothèque": {
+    "scope": "xml",
+    "include": [
+      "*.html2",
+      "*.bal"
+    ],
+    "prefix": "bimport",
+    "body": [
+      "<importer nom=\"${1|calcul,neurones,llm|}\" />"
+    ]
+  },
+  "Test unitaire": {
+    "scope": "xml",
+    "include": [
+      "*.html2",
+      "*.bal"
+    ],
+    "prefix": "btest",
+    "body": [
+      "<test nom=\"${1:calcul}\">",
+      "\t<verifier test=\"${2:double(3) == 6}\" />",
+      "</test>"
+    ]
   }
 }

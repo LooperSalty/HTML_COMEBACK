@@ -1,0 +1,8 @@
+<programme>
+    <importer nom="calcul" />
+    <fonction nom="principal">
+        <fixe nom="p" valeur="softmax(&[1000.0, 1001.0, 1002.0])" />
+        <afficher>"Indice maximal = ", argmax(&p)</afficher>
+        <verifier test="abs(produit(&p, &[1.0, 1.0, 1.0]) - 1.0) < 1e-10" />
+    </fonction>
+</programme>

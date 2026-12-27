@@ -1,0 +1,30 @@
+<programme>
+    <importer nom="neurones" />
+
+    <fonction nom="entrainer" retour="Reseau">
+        <var nom="r" valeur="reseau(2, 8, 2)" />
+        <pour nom="tour" de="0" a="600">
+            <appel>apprendre(&mut r, &[0.0, 0.0], 0, 0.1)</appel>
+            <appel>apprendre(&mut r, &[0.0, 1.0], 1, 0.1)</appel>
+            <appel>apprendre(&mut r, &[1.0, 0.0], 1, 0.1)</appel>
+            <appel>apprendre(&mut r, &[1.0, 1.0], 0, 0.1)</appel>
+        </pour>
+        <retour>r</retour>
+    </fonction>
+
+    <fonction nom="principal">
+        <fixe nom="r" valeur="entrainer()" />
+        <afficher>"XOR(0,0) = ", classe(&r, &[0.0, 0.0])</afficher>
+        <afficher>"XOR(0,1) = ", classe(&r, &[0.0, 1.0])</afficher>
+        <afficher>"XOR(1,0) = ", classe(&r, &[1.0, 0.0])</afficher>
+        <afficher>"XOR(1,1) = ", classe(&r, &[1.0, 1.0])</afficher>
+    </fonction>
+
+    <test nom="quatre_cas">
+        <fixe nom="r" valeur="entrainer()" />
+        <verifier test="classe(&r, &[0.0, 0.0]) == 0" />
+        <verifier test="classe(&r, &[0.0, 1.0]) == 1" />
+        <verifier test="classe(&r, &[1.0, 0.0]) == 1" />
+        <verifier test="classe(&r, &[1.0, 1.0]) == 0" />
+    </test>
+</programme>

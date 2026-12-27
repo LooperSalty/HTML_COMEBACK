@@ -1,0 +1,11 @@
+<programme>
+    <importer nom="llm" />
+    <fonction nom="principal">
+        <fixe nom="corpus" valeur='"soleil lune soleil lune soleil lune soleil lune "' />
+        <var nom="m" valeur="modele_texte(corpus, 8, 32)" />
+        <fixe nom="perte" valeur="entrainer_texte_gpu(&mut m, corpus, 120, 0.025)" />
+        <fixe nom="phrase" valeur='generer_texte(&m, "sol", 21)' />
+        <afficher>phrase</afficher>
+        <verifier test='phrase == "soleil lune soleil lune "' />
+    </fonction>
+</programme>

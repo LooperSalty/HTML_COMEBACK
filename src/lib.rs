@@ -1,6 +1,8 @@
 mod balises;
+mod biblio;
 mod expressions;
 mod generation;
+pub mod vm;
 
 #[derive(Debug)]
 pub struct Erreur {

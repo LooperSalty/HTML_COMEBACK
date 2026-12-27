@@ -1,0 +1,22 @@
+<programme>
+    <importer nom="llm" />
+
+    <fonction nom="principal">
+        <fixe nom="corpus" valeur='"soleil lune soleil lune soleil lune soleil lune "' />
+        <var nom="m" valeur="modele_texte(corpus, 8, 24)" />
+        <afficher>"Avant = ", generer_texte(&m, "sol", 21)</afficher>
+        <fixe nom="debut" valeur="entrainer_texte(&mut m, corpus, 1, 0.05)" />
+        <fixe nom="fin" valeur="entrainer_texte(&mut m, corpus, 90, 0.05)" />
+        <afficher>"Perte moyenne = ", debut, " puis ", fin</afficher>
+        <afficher>"Après = ", generer_texte(&m, "sol", 21)</afficher>
+    </fonction>
+
+    <test nom="apprentissage">
+        <fixe nom="corpus" valeur='"été été été été été "' />
+        <var nom="m" valeur="modele_texte(corpus, 4, 16)" />
+        <fixe nom="debut" valeur="entrainer_texte(&mut m, corpus, 1, 0.06)" />
+        <fixe nom="fin" valeur="entrainer_texte(&mut m, corpus, 120, 0.06)" />
+        <verifier test="fin < debut" />
+        <verifier test='generer_texte(&m, "ét", 5) == "été été"' />
+    </test>
+</programme>

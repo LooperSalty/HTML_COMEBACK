@@ -42,7 +42,7 @@ fn nom(t: Fragment<'_>) -> Resultat<String> {
     Ok(format!("b_{s}"))
 }
 
-fn decouper(f: Fragment<'_>) -> Resultat<Vec<Fragment<'_>>> {
+pub(crate) fn decouper(f: Fragment<'_>) -> Resultat<Vec<Fragment<'_>>> {
     let mut tokens = Vec::new();
     let mut reste = f.texte;
     loop {
@@ -302,19 +302,7 @@ impl<'a> Analyse<'a> {
                 continue;
             }
             let op = self.ici().texte;
-            let priorite = match op {
-                "||" => 1,
-                "&&" => 2,
-                "|" => 3,
-                "^" => 4,
-                "&" => 5,
-                "==" | "!=" => 6,
-                "<" | ">" | "<=" | ">=" => 7,
-                "<<" | ">>" => 8,
-                "+" | "-" => 9,
-                "*" | "/" | "%" => 10,
-                _ => break,
-            };
+            let Some(priorite) = priorite(op) else { break };
             if priorite < min {
                 break;
             }
@@ -368,5 +356,21 @@ pub fn params(f: Fragment<'_>) -> Resultat<String> {
             }
         }
         Ok(params.join(", "))
+    })
+}
+
+pub(crate) fn priorite(op: &str) -> Option<u8> {
+    Some(match op {
+        "||" => 1,
+        "&&" => 2,
+        "|" => 3,
+        "^" => 4,
+        "&" => 5,
+        "==" | "!=" => 6,
+        "<" | ">" | "<=" | ">=" => 7,
+        "<<" | ">>" => 8,
+        "+" | "-" => 9,
+        "*" | "/" | "%" => 10,
+        _ => return None,
     })
 }

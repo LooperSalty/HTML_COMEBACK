@@ -101,6 +101,70 @@
           "message": 4
         }
       }
+    },
+    {
+      "label": "HTML_COMEBACK — Exécuter avec H2B",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "vm",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "clear": true
+      },
+      "problemMatcher": {
+        "owner": "html_comeback",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+) — (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
+    },
+    {
+      "label": "HTML_COMEBACK — Lancer les tests",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "test",
+        "${file}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "clear": true
+      },
+      "problemMatcher": {
+        "owner": "html_comeback",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+) — (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
     }
   ]
 }

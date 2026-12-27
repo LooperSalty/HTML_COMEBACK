@@ -1,20 +1,68 @@
-# HTML_COMEBACK 0.2
+# HTML_COMEBACK 0.3
 
-HTML_COMEBACK est un langage compilé à balises françaises. Un fichier `.html2` décrit un programme natif. On écrit les instructions avec des balises comme `<si>` et les calculs avec des expressions comme `(x >> 4) & 15`.
+HTML_COMEBACK est un langage compilé à balises françaises. On écrit les instructions avec des balises comme `<si>` et les calculs avec des expressions comme `(x >> 4) & 15`. Les fichiers `.html2` peuvent être compilés en bytecode H2B ou en exécutables natifs. Trois bibliothèques intégrées permettent de calculer sur des vecteurs et d’entraîner des modèles sur CPU ou sur GPU NVIDIA.
 
 ## Démarrage rapide
 
-Avec Rust, Cargo et l’éditeur de liens de ta plateforme, lance ces commandes depuis le dépôt.
+Sous Windows x64, télécharge et décompresse [l’archive de la version 0.3](https://github.com/LooperSalty/HTML_COMEBACK/releases/tag/v0.3.0). Le compilateur H2B et sa machine virtuelle sont intégrés à `html_comeback.exe`. Lance ces commandes depuis le dossier décompressé, sans installation de Rust.
+
+```powershell
+.\html_comeback.exe new demo.html2
+.\html_comeback.exe vm demo.html2
+.\html_comeback.exe bytecode exemples/xor.html2
+.\html_comeback.exe vm exemples/xor.h2b
+```
+
+Pour construire le compilateur depuis les sources ou produire un exécutable natif, utilise Rust, Cargo et l’éditeur de liens de ta plateforme. Depuis la racine du dépôt, lance les commandes suivantes.
 
 ```powershell
 cargo build --release --offline
 Copy-Item .\target\release\html_comeback.exe .\html_comeback.exe
-.\html_comeback.exe new demo.html2
-.\html_comeback.exe run demo.html2
-.\html_comeback.exe test demo.html2
+.\html_comeback.exe run exemples/depart.html2
+.\html_comeback.exe test exemples/depart.html2
 ```
 
 Le format est `.html2`. Les fichiers `.bal` de la version 0.1 restent lisibles. Un navigateur web ne peut pas exécuter ce langage.
+
+## Entraîner un modèle sur GPU
+
+Les deux exemples CUDA nécessitent un GPU NVIDIA, Python 3.11 ou plus récent, NumPy et une version de PyTorch compatible CUDA. Au besoin, indique le chemin de l’interpréteur Python dans la variable d’environnement `HTML2_PYTHON`. La configuration testée utilise une RTX 4070 SUPER, Python 3.12 et PyTorch 2.11.0+cu128.
+
+```powershell
+python -c "import torch, numpy; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+.\html_comeback.exe vm exemples/xor_gpu.html2
+.\html_comeback.exe vm exemples/texte_gpu.html2
+```
+
+Le [réseau XOR](exemples/xor_gpu.html2) apprend à distinguer deux classes. Le [modèle de texte](exemples/texte_gpu.html2) prédit le prochain caractère. Voici un programme complet.
+
+```html
+<programme>
+    <importer nom="llm" />
+    <fonction nom="principal">
+        <fixe nom="corpus" valeur='"soleil lune soleil lune soleil lune soleil lune "' />
+        <var nom="m" valeur="modele_texte(corpus, 8, 32)" />
+        <fixe nom="perte" valeur="entrainer_texte_gpu(&mut m, corpus, 120, 0.025)" />
+        <afficher>generer_texte(&m, "sol", 21)</afficher>
+    </fonction>
+</programme>
+```
+
+L’entraînement lance [le moteur PyTorch](src/biblio/cuda.py) embarqué dans le programme. Il transfère les données et les poids en FP32 sur CUDA, calcule les prédictions, la perte et les gradients, puis met à jour les poids avec Adam. Il vérifie le périphérique des tenseurs et affiche le GPU et la perte initiale et finale. En cas d’indisponibilité de CUDA, la commande échoue. La préparation des données et la génération après entraînement utilisent le CPU. Les poids restent en mémoire jusqu’à la fin du programme. Sur ces très petits exemples, le démarrage de Python peut prendre plus de temps que le calcul CPU.
+
+### Bibliothèques
+
+Place chaque `<importer nom="…"/>` directement dans `<programme>`. Les fonctions sont disponibles dans les deux modes.
+
+| Bibliothèque | Fonctions |
+|---|---|
+| [calcul](exemples/calcul.html2) | `produit(&x, &y)` calcule le produit scalaire. `softmax(&x)` normalise les scores. `argmax(&p)` renvoie l’indice du maximum. |
+| [neurones](exemples/xor.html2) | `reseau(entrees, caches, classes)` crée un réseau dense à une couche cachée tanh. `apprendre(&mut r, &x, classe, pas)` fait un pas CPU. `entrainer_gpu(&mut r, &x, &y, tours, pas)` utilise un tableau aplati par lignes et un indice de classe par ligne. `classe` et `probabilites` donnent les prédictions. |
+| [llm](exemples/texte.html2) | `modele_texte(corpus, contexte, dimension)` crée le vocabulaire et les poids. `entrainer_texte` emploie le CPU, `entrainer_texte_gpu` le GPU. Les deux renvoient la perte moyenne du dernier entraînement. `generer_texte(&m, amorce, n)` prolonge l’amorce de n caractères. |
+
+Pour entraîner le modèle de texte sur un petit fichier UTF-8, déclare `<fixe nom="corpus" valeur='lire_corpus("mon_texte.txt")' />`, puis utilise `&corpus` dans les appels de création et d’entraînement. Choisis une amorce qui ne contient que des caractères du corpus.
+
+La bibliothèque `llm` implémente un **petit modèle de langage expérimental** avec une tête d’attention causale, des plongements partagés et un biais de position relatif. Elle choisit le caractère le plus probable. L’exemple montre la mémorisation d’un motif sur les données d’entraînement. Cette version ne charge pas de grands modèles préentraînés et ne propose pas d’entraînement distribué.
 
 ## Premier programme
 
@@ -47,10 +95,14 @@ Pour tester immédiatement un exemple fourni, lance `.\html_comeback.exe run .\e
 
 ## Le compilateur
 
-`html_comeback` analyse les balises, les types et les expressions, puis émet du Rust. Il invoque `rustc` pour vérifier les types et les emprunts, optimiser le code et produire le binaire natif. La compilation nécessite Rust et un éditeur de liens fonctionnel. Le programme compilé s’exécute sans HTML_COMEBACK ni Rust installés.
+Le [compilateur autonome](src/vm/compilation.rs) transforme directement les instructions et les expressions en bytecode H2B. Sa [machine virtuelle à pile](src/vm/execution.rs) gère les appels récursifs, les conditions, les boucles, les tableaux et les bibliothèques. Elle travaille avec des entiers signés de 64 bits, des réels de 64 bits, du texte et des booléens. Les annotations ne sont pas toutes vérifiées et les largeurs d’entier ne sont pas imposées. Les blocs de tests sont ignorés par la VM.
+
+Le mode natif émet du Rust et invoque `rustc` pour vérifier les types et les emprunts, optimiser le code et produire le binaire. Utilise ce mode pour les structures, les pointeurs, les paramètres utilisateur `&mut` et les tests. Les exécutables natifs fonctionnent sans Rust installé. Les appels GPU gardent leur dépendance à Python et PyTorch CUDA.
 
 | Commande après `.\html_comeback.exe` | Effet |
 |---|---|
+| `vm essai.html2` | Compile en mémoire puis exécute sans `rustc`. Accepte aussi un fichier `.h2b` déjà compilé. |
+| `bytecode essai.html2` | Produit `essai.h2b`, exécutable avec la VM. L’option `-o` permet de choisir le chemin. |
 | `new essai.html2` | Crée un exemple modifiable avec un test. Refuse d’écraser un fichier existant. |
 | `test essai.html2` | Exécute les blocs `<test>` indépendamment de `principal`. |
 | `run essai.html2` | Compile dans un dossier temporaire, exécute et transmet le code de sortie. |
@@ -159,10 +211,12 @@ Le compilateur est écrit en Rust sans dépendance Cargo externe. Cette version 
 
 ```powershell
 cargo test --offline
+# Test facultatif des deux entraînements CUDA en mode H2B et natif
+cargo test --offline --test autonome cuda_reel -- --ignored --nocapture
 cargo build --release --offline
 Copy-Item .\target\release\html_comeback.exe .\html_comeback.exe
 ```
 
 Le lecteur de balises se trouve dans [balises.rs](src/balises.rs), l’analyse des expressions dans [expressions.rs](src/expressions.rs), la génération dans [generation.rs](src/generation.rs) et la ligne de commande dans [main.rs](src/main.rs).
 
-La version 0.2 compile un fichier à la fois. Elle ne gère pas encore les modules, les génériques utilisateur ou les bibliothèques C externes. Les diagnostics de syntaxe indiquent la position du problème. Les erreurs remontées par Rust désignent la balise associée et peuvent contenir un détail en anglais avec le préfixe interne `b_`.
+La version 0.3 compile un fichier à la fois. Les imports sont limités aux bibliothèques intégrées. Les diagnostics de syntaxe indiquent la position du problème. Les erreurs remontées par Rust désignent la balise associée et peuvent contenir un détail en anglais avec le préfixe interne `b_`.
