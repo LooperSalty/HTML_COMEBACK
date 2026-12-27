@@ -35,6 +35,13 @@
       "group": {
         "kind": "build",
         "isDefault": true
+      },
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "run",
+          "${file}"
+        ]
       }
     },
     {
@@ -67,10 +74,17 @@
           "column": 3,
           "message": 4
         }
+      },
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "check",
+          "${file}"
+        ]
       }
     },
     {
-      "label": "HTML_COMEBACK — Compiler en mode optimisé",
+      "label": "HTML_COMEBACK — Compiler",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -100,6 +114,14 @@
           "column": 3,
           "message": 4
         }
+      },
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "build",
+          "${file}",
+          "--release"
+        ]
       }
     },
     {
@@ -132,6 +154,13 @@
           "column": 3,
           "message": 4
         }
+      },
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "vm",
+          "${file}"
+        ]
       }
     },
     {
@@ -164,6 +193,13 @@
           "column": 3,
           "message": 4
         }
+      },
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "test",
+          "${file}"
+        ]
       }
     },
     {
@@ -181,7 +217,14 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "web",
+          "${file}"
+        ]
+      }
     },
     {
       "label": "HTML_COMEBACK — Exporter la PWA",
@@ -198,7 +241,14 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "mobile",
+          "${file}"
+        ]
+      }
     },
     {
       "label": "HTML_COMEBACK — Compiler pour le bureau",
@@ -215,7 +265,14 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "desktop",
+          "${file}"
+        ]
+      }
     },
     {
       "label": "HTML_COMEBACK — Compiler l’APK de test",
@@ -232,7 +289,48 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "apk",
+          "${file}"
+        ]
+      }
+    },
+    {
+      "label": "HTML_COMEBACK — Compiler pour Windows x64 sans Rust",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "run",
+        "--offline",
+        "--quiet",
+        "--",
+        "native",
+        "${file}"
+      ],
+      "windows": {
+        "command": "${workspaceFolder}\\html_comeback.exe",
+        "args": [
+          "native",
+          "${file}"
+        ]
+      },
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": {
+        "owner": "html_comeback",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+):(\\d+):(\\d+) — (.+)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        }
+      }
     }
   ]
 }

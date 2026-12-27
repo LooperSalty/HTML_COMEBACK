@@ -1,0 +1,22 @@
+<programme>
+    <!-- Algorithme d’Euclide pour deux entiers positifs ou nuls. -->
+    <fonction nom="pgcd" params="a: u32, b: u32" retour="u32">
+        <si test="b == 0">
+            <retour>a</retour>
+        </si>
+        <retour>pgcd(b, a % b)</retour>
+    </fonction>
+
+    <fonction nom="principal">
+        <afficher>"Entre deux entiers positifs, un par ligne."</afficher>
+        <fixe nom="a" valeur="lire(u32)" />
+        <fixe nom="b" valeur="lire(u32)" />
+        <afficher>"PGCD = ", pgcd(a, b)</afficher>
+    </fonction>
+
+    <test nom="diviseur_commun">
+        <verifier test="pgcd(84, 30) == 6" />
+        <verifier test="pgcd(0, 7) == 7" />
+        <verifier test="pgcd(13, 17) == 1" />
+    </test>
+</programme>

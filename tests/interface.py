@@ -40,9 +40,13 @@ with tempfile.TemporaryDirectory() as dossier, sync_playwright() as pw:
     app = rep / ("match" + suffix)
     pwa = rep / "pwa"
     for cible, sortie in [("web", page_web), ("desktop", app), ("mobile", pwa)]:
-        subprocess.run([cli, cible, source, "-o", sortie], check=True)
+        sans_outils = dict(os.environ, PATH="") if os.name == "nt" else None
+        subprocess.run([cli, cible, source, "-o", sortie], check=True, env=sans_outils)
     env = dict(os.environ, LOCALAPPDATA=dossier, HOME=dossier)
-    subprocess.run([app, "--chemin"], env=env, check=True)
+    if os.name == "nt":
+        env["PATH"] = ""
+    chemin = subprocess.check_output([app, "--chemin"], env=env).decode("utf-8").strip()
+    assert Path(chemin) == rep / ".html_comeback/match/index.html"
     assert (rep / ".html_comeback/match/index.html").read_bytes() == page_web.read_bytes()
     browser = pw.chromium.launch()
     test_page(browser.new_page(), page_web.as_uri())

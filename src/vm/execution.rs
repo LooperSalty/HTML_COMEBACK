@@ -4,7 +4,7 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 type R<T> = Result<T, String>;
 #[derive(Clone)]
-enum Valeur {
+pub(super) enum Valeur {
     I(i64),
     F(f64),
     B(bool),
@@ -53,7 +53,7 @@ fn vecteur(v: Vec<f64>) -> Valeur {
     A(Rc::new(v.into_iter().map(F).collect()))
 }
 
-fn constante(s: &str) -> R<Valeur> {
+pub(super) fn constante(s: &str) -> R<Valeur> {
     if let Some(texte) = s.strip_prefix('"').and_then(|v| v.strip_suffix('"')) {
         let mut chaine = String::new();
         let mut chars = texte.chars();

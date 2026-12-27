@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{self, Command, Stdio};
 
-const AIDE: &str = "HTML_COMEBACK 0.4.0 — compilateur H2B et natif
+const AIDE: &str = "HTML_COMEBACK 0.5.0 — compilateur H2B et natif
 
   html_comeback gpu      (diagnostic CUDA, ROCm ou MPS)
   html_comeback web     app.html2 [-o page.html]
@@ -16,13 +16,17 @@ const AIDE: &str = "HTML_COMEBACK 0.4.0 — compilateur H2B et natif
   html_comeback vm       fichier.html2 | fichier.h2b
   html_comeback bytecode fichier.html2 [-o sortie.h2b]
   html_comeback new     fichier.html2 [--app]
-  html_comeback [build] fichier.html2 [-o sortie] [--release]
-  html_comeback test    fichier.html2 [--release]
-  html_comeback run     fichier.html2 [--release]
-  html_comeback check   fichier.html2
+  html_comeback native  fichier.html2 [-o sortie.exe]
+  html_comeback [build] fichier.html2 [-o sortie] [--native | --rust] [--release]
+  html_comeback test    fichier.html2 [--native | --rust] [--release]
+  html_comeback run     fichier.html2 [--native | --rust] [--release]
+  html_comeback check   fichier.html2 [--native | --rust]
   html_comeback rust    fichier.html2 [-o sortie.rs]
   html_comeback asm     fichier.html2 [-o sortie.s] [--release]
 
+native et --native produisent directement du code Windows x64, sans rustc.
+Sous Windows x64, le mode automatique essaie ensuite rustc en cas d'échec.
+--rust sélectionne le moteur étendu. --release optimise le moteur étendu.
 vm exécute sans rustc. bytecode produit un fichier H2B autonome.
 new crée un programme avec un test. test exécute les blocs <test>.
 build produit un exécutable à côté du source. run compile et exécute.
@@ -30,6 +34,9 @@ check vérifie les types. rust écrit le code intermédiaire sur la sortie
 standard ou dans un fichier. asm génère l’assembleur de la machine.";
 
 fn diagnostic(path: &Path, source: &str, pos: usize, message: &str) -> String {
+    if !source.is_char_boundary(pos) {
+        return format!("{} — bibliothèque intégrée — {message}", path.display());
+    }
     let avant = &source[..pos];
     let ligne = avant.bytes().filter(|c| *c == b'\n').count() + 1;
     let prefixe = avant.rsplit('\n').next().unwrap();
@@ -125,7 +132,7 @@ fn lancer() -> Result<i32, String> {
         }
         Some(
             "new" | "test" | "run" | "build" | "check" | "rust" | "asm" | "vm" | "bytecode" | "web"
-            | "desktop" | "mobile" | "android" | "apk",
+            | "desktop" | "mobile" | "android" | "apk" | "native",
         ) => args.next().unwrap().into_string().unwrap(),
         _ => "build".to_owned(),
     };
@@ -208,8 +215,14 @@ fn lancer() -> Result<i32, String> {
     }
     let mut sortie = None;
     let mut release = false;
+    let mut direct = (commande == "native").then_some(true);
     while let Some(arg) = args.next() {
         match arg.to_str() {
+            Some("--native" | "--rust")
+                if direct.is_none() && !matches!(commande.as_str(), "rust" | "asm") =>
+            {
+                direct = Some(arg == "--native");
+            }
             Some("--release") if !matches!(commande.as_str(), "rust" | "check") => release = true,
             Some("-o")
                 if sortie.is_none() && !matches!(commande.as_str(), "check" | "run" | "test") =>
@@ -234,15 +247,17 @@ fn lancer() -> Result<i32, String> {
         println!("{} vérifié", path.display());
         return Ok(0);
     }
-    let code = compiler(&source).map_err(|e| diagnostic(&path, &source, e.position, &e.message))?;
-    if commande == "test" && code.tests == 0 {
-        return Err(format!("{} — aucun bloc <test> trouvé", path.display()));
+    let windows64 = cfg!(all(target_os = "windows", target_arch = "x86_64"));
+    let automate = windows64 && !matches!(commande.as_str(), "rust" | "asm");
+    let natif = direct.unwrap_or(automate);
+    if natif && !windows64 && matches!(commande.as_str(), "run" | "test") {
+        return Err("L’exécution directe requiert Windows x64. Utilisez native pour la compilation croisée.".into());
     }
-    if commande == "rust" && sortie.is_none() {
-        print!("{}", code.rust);
-        return Ok(0);
-    }
-    let exe = env::consts::EXE_EXTENSION;
+    let exe = if natif {
+        "exe"
+    } else {
+        env::consts::EXE_EXTENSION
+    };
     let temp;
     let cible = match commande.as_str() {
         "run" | "check" | "test" => {
@@ -252,10 +267,41 @@ fn lancer() -> Result<i32, String> {
                 .with_extension(if commande == "check" { "rmeta" } else { exe })
         }
         "asm" => sortie.unwrap_or_else(|| path.with_extension("s")),
+        "rust" => sortie.unwrap_or_default(),
         _ => sortie.unwrap_or_else(|| path.with_extension(exe)),
     };
     if cible.exists() && fs::canonicalize(&cible).ok() == fs::canonicalize(&path).ok() {
         return Err("le fichier de sortie écraserait le source".into());
+    }
+    if natif {
+        let resultat = if commande == "check" {
+            html_comeback::vm::natif::verifier(&source).map(|_| Vec::new())
+        } else {
+            html_comeback::vm::natif::compiler(&source, commande == "test")
+        };
+        match resultat {
+            Ok(octets) => {
+                if commande != "check" {
+                    fs::write(&cible, octets).map_err(|e| format!("{} — {e}", cible.display()))?;
+                }
+                return terminer(&commande, &path, &cible);
+            }
+            Err(e) if direct == Some(true) => {
+                return Err(diagnostic(&path, &source, e.position, &e.message))
+            }
+            Err(e) => eprintln!(
+                "{}\nNouvel essai avec le moteur étendu rustc.",
+                diagnostic(&path, &source, e.position, &e.message)
+            ),
+        }
+    }
+    let code = compiler(&source).map_err(|e| diagnostic(&path, &source, e.position, &e.message))?;
+    if commande == "test" && code.tests == 0 {
+        return Err(format!("{} — aucun bloc <test> trouvé", path.display()));
+    }
+    if commande == "rust" && cible.as_os_str().is_empty() {
+        print!("{}", code.rust);
+        return Ok(0);
     }
     if commande == "rust" {
         fs::write(&cible, &code.rust).map_err(|e| e.to_string())?;
@@ -309,9 +355,13 @@ fn lancer() -> Result<i32, String> {
         }
         ecriture.map_err(|e| e.to_string())?;
     }
-    match commande.as_str() {
+    terminer(&commande, &path, &cible)
+}
+
+fn terminer(commande: &str, path: &Path, cible: &Path) -> Result<i32, String> {
+    match commande {
         "run" | "test" => {
-            return Command::new(&cible)
+            return Command::new(cible)
                 .status()
                 .map(|s| s.code().unwrap_or(1))
                 .map_err(|e| format!("exécution impossible ({e})"))

@@ -1,19 +1,23 @@
-# HTML_COMEBACK 0.4
+# HTML_COMEBACK 0.5
 
 HTML_COMEBACK est un langage compilé à balises françaises. On écrit les instructions avec des balises comme `<si>` et les calculs avec des expressions comme `(x >> 4) & 15`. Les fichiers `.html2` peuvent être compilés en bytecode H2B ou en exécutables natifs. Trois bibliothèques intégrées permettent de calculer sur des vecteurs et d’entraîner des modèles sur CPU ou sur GPU NVIDIA, AMD ou Apple Silicon. Le format `<application>` cible aussi le web, le bureau et le mobile.
 
 ## Démarrage rapide
 
-Sous Windows x64, télécharge et décompresse [l’archive de la version 0.4](https://github.com/LooperSalty/HTML_COMEBACK/releases/tag/v0.4.0). Le compilateur H2B et sa machine virtuelle sont intégrés à `html_comeback.exe`. Lance ces commandes depuis le dossier décompressé, sans installation de Rust.
+Sous Windows x64, télécharge et décompresse [l’archive de la version 0.5](https://github.com/LooperSalty/HTML_COMEBACK/releases/tag/v0.5.0). Le générateur natif x64, le compilateur H2B et sa machine virtuelle sont intégrés à `html_comeback.exe`. Lance ces commandes depuis le dossier décompressé, sans installation de Rust.
 
 ```powershell
 .\html_comeback.exe new demo.html2
+.\html_comeback.exe native demo.html2
+.\demo.exe
+.\html_comeback.exe test demo.html2 --native
+.\html_comeback.exe run exemples/perceptron.html2 --native
 .\html_comeback.exe vm demo.html2
 .\html_comeback.exe bytecode exemples/xor.html2
 .\html_comeback.exe vm exemples/xor.h2b
 ```
 
-Pour construire le compilateur depuis les sources ou produire un exécutable natif, utilise Rust, Cargo et l’éditeur de liens de ta plateforme. Depuis la racine du dépôt, lance les commandes suivantes.
+Tu peux copier `demo.exe` seul sur un autre PC Windows x64. Pour reconstruire le compilateur lui-même depuis ses sources ou utiliser le moteur étendu, installe Rust, Cargo et l’éditeur de liens de ta plateforme. Depuis la racine du dépôt, lance les commandes suivantes.
 
 ```powershell
 cargo build --release --offline
@@ -48,7 +52,7 @@ Le format est `.html2`. Les fichiers `.bal` de la version 0.1 restent lisibles. 
 | Commande | Fichier ou dossier produit | Prérequis |
 |---|---|---|
 | `web` | `match.html` contient l’interface, le CSS et le JavaScript. Ouvre-le dans un navigateur. | Compilateur HTML_COMEBACK seul |
-| `desktop` | `match.exe` sous Windows ou `match` sous macOS et Linux. Le lanceur intègre la page, l’extrait dans le dossier utilisateur et l’ouvre en fenêtre Edge ou Chrome sous Windows, ou dans le navigateur par défaut. | Rust et éditeur de liens à la compilation, navigateur à l’exécution |
+| `desktop` | `match.exe` sous Windows ou `match` sous macOS et Linux. Le lanceur intègre la page, l’extrait dans le dossier utilisateur et l’ouvre en fenêtre Edge ou Chrome sous Windows, ou dans le navigateur par défaut. | Génération directe sur Windows x64. Ailleurs, Rust et éditeur de liens. Navigateur à l’exécution |
 | `mobile` | `match.pwa/` contient une application web installable. Sers le dossier en HTTPS puis ajoute la page à l’écran d’accueil sur Android ou iOS. Le premier chargement met les fichiers en cache pour le mode hors ligne. | Navigateur compatible PWA. Pour tester localement, utilise `python -m http.server 8000 --bind 127.0.0.1 --directory exemples/match.pwa` et ouvre http://localhost:8000. |
 | `android` | `match.android/` est un projet Android Studio avec WebView locale, accessible hors ligne, sans permission Internet. | Android Studio pour ouvrir et modifier le projet |
 | `apk` | `match.android/app-debug.apk` pour Android 8 ou plus récent. La clé de développement locale reste dans le dossier généré. Ne partage pas cette clé et utilise une signature de production pour une distribution en magasin. | Python 3.11+, JDK 17 dans le PATH, SDK Android avec `platforms;android-36` et `build-tools;36.0.0`. Configure `ANDROID_HOME` si nécessaire. |
@@ -130,7 +134,7 @@ L’entraînement lance [le moteur PyTorch](src/biblio/gpu.py) embarqué dans le
 
 ### Bibliothèques
 
-Place chaque `<importer nom="…"/>` directement dans `<programme>`. Les fonctions sont disponibles dans les deux modes.
+Place chaque `<importer nom="…"/>` directement dans `<programme>`. La VM H2B et le moteur étendu proposent les trois bibliothèques. Le moteur direct intègre [calcul écrit en HTML_COMEBACK](src/biblio/calcul.html2).
 
 | Bibliothèque | Fonctions |
 |---|---|
@@ -175,10 +179,29 @@ Pour tester immédiatement un exemple fourni, lance `.\html_comeback.exe run .\e
 
 Le [compilateur autonome](src/vm/compilation.rs) transforme directement les instructions et les expressions en bytecode H2B. Sa [machine virtuelle à pile](src/vm/execution.rs) gère les appels récursifs, les conditions, les boucles, les tableaux et les bibliothèques. Elle travaille avec des entiers signés de 64 bits, des réels de 64 bits, du texte et des booléens. Les annotations ne sont pas toutes vérifiées et les largeurs d’entier ne sont pas imposées. Les blocs de tests sont ignorés par la VM.
 
-Le mode natif émet du Rust et invoque `rustc` pour vérifier les types et les emprunts, optimiser le code et produire le binaire. Utilise ce mode pour les structures, les pointeurs, les paramètres utilisateur `&mut` et les tests. Les exécutables natifs fonctionnent sans Rust installé. Les appels GPU gardent leur dépendance à Python et PyTorch.
+### Compilation native directe
+
+`native` transforme le programme en [instructions machine x64](src/vm/natif/x64.rs) et assemble un [exécutable Windows PE32+](src/vm/natif/pe.rs). Le compilateur résout les appels, les sauts et les imports lui-même. Il ne lance ni `rustc`, ni assembleur, ni éditeur de liens externe. Le programme console produit utilise la bibliothèque système Windows `msvcrt.dll`. Il fonctionne sans VM et sans le fichier source.
+
+```powershell
+.\html_comeback.exe native exemples/natif.html2 -o pgcd.exe
+84, 30 | .\pgcd.exe
+.\html_comeback.exe check exemples/tri.html2 --native
+.\html_comeback.exe test exemples/perceptron.html2 --native
+```
+
+Le premier exemple lit deux nombres et affiche `PGCD = 6`. Le second vérifie le tri. Le dernier entraîne un perceptron sur CPU en code machine et teste les quatre cas de la fonction logique ET.
+
+- **Choix du moteur.** Sous Windows x64, `build`, `run`, `test` et `check` essaient la génération directe. En cas d’échec, ils indiquent le diagnostic puis essaient le moteur étendu. Ajoute `--native` pour interdire ce second essai ou `--rust` pour choisir le moteur étendu. Sur les autres plateformes, le moteur étendu reste le choix par défaut. La commande `native` permet d’y créer un fichier Windows x64.
+- **Fonctions prises en charge.** Conditions, boucles, récursion, tests, booléens, chaînes UTF-8, lecture de nombres, entiers, `f64`, tableaux simples, paramètres de tableau `&` et `&mut`, fonctions mathématiques et bibliothèque `calcul`. Les erreurs de division entière par zéro, d’indice et de débordement arithmétique arrêtent le programme. `longueur` compte les octets du texte.
+- **Limites du moteur direct.** Chaque fonction dispose de 4 000 octets de pile pour ses variables, temporaires, tableaux et appels. Chaque valeur occupe huit octets. Les valeurs de `u64` et `usize` sont limitées à 2⁶³ − 1. Les tableaux locaux ont une taille fixe. `softmax` exige une longueur connue à la compilation. `lire` accepte jusqu’à 254 octets par ligne, fin de ligne comprise. Les contrôles d’emprunt sont partiels.
+- **Moteur étendu.** `--rust` génère du Rust et invoque `rustc`. Utilise-le pour les structures, les pointeurs, le tas, les emprunts de scalaires, les entiers de 128 bits, `f32`, `neurones` et `llm`. Pour entraîner sur GPU sans installer Rust, utilise `vm` avec Python et PyTorch.
+
+### Commandes
 
 | Commande après `.\html_comeback.exe` | Effet |
 |---|---|
+| `native essai.html2` | Produit directement `essai.exe` pour Windows x64. |
 | `vm essai.html2` | Compile en mémoire puis exécute sans `rustc`. Accepte aussi un fichier `.h2b` déjà compilé. |
 | `bytecode essai.html2` | Produit `essai.h2b`, exécutable avec la VM. L’option `-o` permet de choisir le chemin. |
 | `new essai.html2` | Crée un exemple modifiable avec un test. Refuse d’écraser un fichier existant. |
@@ -190,9 +213,9 @@ Le mode natif émet du Rust et invoque `rustc` pour vérifier les types et les e
 | `asm essai.html2 --release` | Produit l’assembleur optimisé dans `essai.s`. |
 | `--help` | Affiche l’aide. |
 
-`--release` active les optimisations pour `build`, `run` et `asm`. La vérification des débordements arithmétiques reste active dans les deux modes.
+`--release` active les optimisations du moteur étendu. Le moteur direct génère le même code avec ou sans cette option. Les commandes `rust` et `asm` utilisent le moteur étendu.
 
-Dans VS Code, ouvre le dossier du projet, puis un fichier `.html2`. **Ctrl+Maj+B** lance le programme actif avec Cargo. Les tâches *HTML_COMEBACK* permettent aussi de le vérifier ou de produire un exécutable optimisé. Utilise **Ctrl+Espace** après `bprog`, `bsi`, `bpour`, `btant`, `bvar`, `bfixe`, `bmod`, `baff` ou `bfonc` pour insérer un modèle. La coloration s’appuie sur le mode XML. Utilise `html_comeback check` pour valider la syntaxe HTML_COMEBACK, qui accepte notamment les opérateurs `<` et `&&` tels quels.
+Dans VS Code, ouvre le dossier du projet, puis un fichier `.html2`. **Ctrl+Maj+B** lance le programme actif. Sous Windows, les tâches utilisent `html_comeback.exe` à la racine du dossier, fourni dans l’archive ou copié après compilation. Ailleurs, elles utilisent Cargo. Les tâches *HTML_COMEBACK* permettent aussi de le vérifier ou de créer un exécutable Windows x64 en mode direct. Utilise **Ctrl+Espace** après `bprog`, `bsi`, `bpour`, `btant`, `bvar`, `bfixe`, `bmod`, `baff` ou `bfonc` pour insérer un modèle. La coloration s’appuie sur le mode XML. Utilise `html_comeback check` pour valider la syntaxe HTML_COMEBACK, qui accepte notamment les opérateurs `<` et `&&` tels quels.
 
 ## S’entraîner
 
@@ -275,6 +298,8 @@ Ici, `p` pointe sur le premier élément de `t`. `decale(p, 1)` avance d’un é
 
 ## Exemples complets
 
+- [natif.html2](exemples/natif.html2) calcule un PGCD récursif à partir de deux entrées clavier.
+- [perceptron.html2](exemples/perceptron.html2) entraîne un neurone avec la bibliothèque de calcul vectoriel.
 - [regression.html2](exemples/regression.html2) apprend une droite par descente de gradient et vérifie une prédiction sur une autre série.
 
 - [bonjour.html2](exemples/bonjour.html2) montre une condition et son alternative.
@@ -293,7 +318,7 @@ python -m unittest discover -s tests -p test_gpu.py
 # Vérification Chromium avec Python Playwright et Chromium installés
 cargo build --offline
 python tests/interface.py
-# Test facultatif des deux entraînements GPU en mode H2B et natif
+# Test facultatif des deux entraînements GPU en mode H2B et avec le moteur étendu
 cargo test --offline --test autonome gpu_reel -- --ignored --nocapture
 cargo build --release --offline
 Copy-Item .\target\release\html_comeback.exe .\html_comeback.exe
@@ -301,4 +326,6 @@ Copy-Item .\target\release\html_comeback.exe .\html_comeback.exe
 
 Le lecteur de balises se trouve dans [balises.rs](src/balises.rs), l’analyse des expressions dans [expressions.rs](src/expressions.rs), la génération dans [generation.rs](src/generation.rs) et la ligne de commande dans [main.rs](src/main.rs).
 
-La version 0.4 compile un fichier à la fois. Les imports sont limités aux bibliothèques intégrées. Les diagnostics de syntaxe indiquent la position du problème. Les erreurs remontées par Rust désignent la balise associée et peuvent contenir un détail en anglais avec le préfixe interne `b_`.
+Le générateur Windows suit le [format PE de Microsoft](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format) et la [convention d’appel x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170) pour les appels système. Les [tests natifs](tests/natif.rs) vérifient notamment la compilation avec un `PATH` vide et l’exécution séparée du binaire.
+
+La version 0.5 compile un fichier utilisateur à la fois. Les imports sont limités aux bibliothèques intégrées. Les diagnostics de syntaxe indiquent la position du problème. Les erreurs remontées par Rust désignent la balise associée et peuvent contenir un détail en anglais avec le préfixe interne `b_`.

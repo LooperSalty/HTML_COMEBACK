@@ -1,0 +1,37 @@
+<programme>
+    <!-- Le moteur natif inclut ces fonctions lors de l’import de calcul. -->
+    <fonction nom="produit" params="x: &[f64], y: &[f64]" retour="f64">
+        <verifier test="longueur(x) == longueur(y)" message="dimensions différentes" />
+        <var nom="somme" valeur="0.0" />
+        <pour nom="i" de="0" a="longueur(x)">
+            <modifier cible="somme" op="+" valeur="x[i] * y[i]" />
+        </pour>
+        <retour>somme</retour>
+    </fonction>
+
+    <fonction nom="argmax" params="x: &[f64]" retour="usize">
+        <verifier test="longueur(x) > 0" message="vecteur vide" />
+        <var nom="meilleur" type="usize" valeur="0" />
+        <pour nom="i" de="1" a="longueur(x)">
+            <si test="x[i] >= x[meilleur]">
+                <modifier cible="meilleur" valeur="i" />
+            </si>
+        </pour>
+        <retour>meilleur</retour>
+    </fonction>
+
+    <!-- L’appelant réserve la place du résultat dans son propre cadre de pile. -->
+    <fonction nom="html2_softmax" params="x: &[f64], p: &mut [f64]">
+        <verifier test="longueur(x) == longueur(p)" message="dimensions différentes" />
+        <fixe nom="maximum" valeur="x[argmax(x)]" />
+        <var nom="somme" valeur="0.0" />
+        <pour nom="i" de="0" a="longueur(x)">
+            <verifier test="x[i] - x[i] == 0.0" message="scores invalides" />
+            <modifier cible="p[i]" valeur="exp(x[i] - maximum)" />
+            <modifier cible="somme" op="+" valeur="p[i]" />
+        </pour>
+        <pour nom="i" de="0" a="longueur(p)">
+            <modifier cible="p[i]" valeur="p[i] / somme" />
+        </pour>
+    </fonction>
+</programme>

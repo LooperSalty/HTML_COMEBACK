@@ -1,0 +1,44 @@
+<programme>
+    <importer nom="calcul" />
+
+    <!-- Deux entrées et une constante pour le biais. -->
+    <fonction nom="predire" params="poids: &[f64], x: &[f64]" retour="f64">
+        <si test="produit(poids, x) >= 0.0">
+            <retour>1.0</retour>
+        </si>
+        <retour>0.0</retour>
+    </fonction>
+
+    <fonction nom="apprendre" params="poids: &mut [f64; 3], x: &[f64], cible: f64">
+        <fixe nom="erreur" valeur="cible - predire(poids, x)" />
+        <pour nom="i" de="0" a="3">
+            <modifier cible="poids[i]" valeur="poids[i] + erreur * x[i]" />
+        </pour>
+    </fonction>
+
+    <fonction nom="entrainer" params="p: &mut [f64; 3]">
+        <!-- Apprendre la table de vérité de ET. -->
+        <pour nom="tour" de="0" a="12">
+            <appel>apprendre(p, &[0.0, 0.0, 1.0], 0.0)</appel>
+            <appel>apprendre(p, &[0.0, 1.0, 1.0], 0.0)</appel>
+            <appel>apprendre(p, &[1.0, 0.0, 1.0], 0.0)</appel>
+            <appel>apprendre(p, &[1.0, 1.0, 1.0], 1.0)</appel>
+        </pour>
+    </fonction>
+
+    <fonction nom="principal">
+        <var nom="p" valeur="[0.0; 3]" />
+        <appel>entrainer(&mut p)</appel>
+        <afficher>"Poids = ", p[0], ", ", p[1], " / biais = ", p[2]</afficher>
+        <afficher>"1 ET 1 = ", predire(&p, &[1.0, 1.0, 1.0])</afficher>
+    </fonction>
+
+    <test nom="table_et">
+        <var nom="p" valeur="[0.0; 3]" />
+        <appel>entrainer(&mut p)</appel>
+        <verifier test="predire(&p, &[0.0, 0.0, 1.0]) == 0.0" />
+        <verifier test="predire(&p, &[0.0, 1.0, 1.0]) == 0.0" />
+        <verifier test="predire(&p, &[1.0, 0.0, 1.0]) == 0.0" />
+        <verifier test="predire(&p, &[1.0, 1.0, 1.0]) == 1.0" />
+    </test>
+</programme>

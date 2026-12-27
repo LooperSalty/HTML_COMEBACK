@@ -5,9 +5,20 @@ use super::{
 use crate::{balises::Balise, biblio, erreur, expressions, Fragment, Resultat};
 use std::collections::{BTreeMap, BTreeSet};
 
+// Conserver les annotations séparément pour garder le format H2B v1 stable.
+#[derive(Default)]
+pub(super) struct Programme {
+    pub code: Vec<Instruction>,
+    pub positions: Vec<usize>,
+    pub annotations: BTreeMap<usize, String>,
+    pub emprunts: BTreeMap<usize, bool>,
+}
+
 #[derive(Default)]
 struct Compilateur {
-    code: Vec<Instruction>,
+    natif: bool,
+    ir: Programme,
+    position: usize,
     fonctions: BTreeMap<String, usize>,
     imports: BTreeSet<String>,
     locaux: BTreeMap<String, (usize, bool)>,
@@ -16,11 +27,12 @@ struct Compilateur {
 }
 impl Compilateur {
     fn emit(&mut self, op: Op, param: impl ToString) -> usize {
-        self.code.push(Instruction(op, param.to_string()));
-        self.code.len() - 1
+        self.ir.positions.push(self.position);
+        self.ir.code.push(Instruction(op, param.to_string()));
+        self.ir.code.len() - 1
     }
     fn ici(&mut self, i: usize) {
-        self.code[i].1 = self.code.len().to_string();
+        self.ir.code[i].1 = self.ir.code.len().to_string();
     }
     fn declarer(&mut self, nom: &str, modifiable: bool) -> usize {
         let id = self.prochain;
@@ -47,6 +59,7 @@ impl Compilateur {
         let env = self.locaux.clone();
         let mut iter = b.enfants.iter().peekable();
         while let Some(t) = iter.next() {
+            self.position = t.position;
             match t.nom {
                 "var" | "fixe" => {
                     t.verifier(true, &["nom", "type", "valeur"])?;
@@ -55,7 +68,10 @@ impl Compilateur {
                     }
                     self.expr(t.attr("valeur")?)?;
                     let id = self.declarer(nom(t)?, t.nom == "var");
-                    self.emit(Range, id);
+                    let affectation = self.emit(Range, id);
+                    if let Some(ty) = t.option("type") {
+                        self.ir.annotations.insert(affectation, ty.texte.into());
+                    }
                 }
                 "modifier" => {
                     t.verifier(true, &["cible", "op", "valeur"])?;
@@ -78,7 +94,7 @@ impl Compilateur {
                         if index {
                             return Err(erreur(
                                 t.position,
-                                "affectation composée indexée réservée au mode natif",
+                                "affectation composée indexée réservée au moteur --rust",
                             ));
                         }
                         self.emit(Charge, id);
@@ -119,6 +135,7 @@ impl Compilateur {
                     let mut sorties = vec![];
                     let mut branche = t;
                     loop {
+                        self.position = branche.position;
                         branche.verifier(false, &["test"])?;
                         self.expr(branche.attr("test")?)?;
                         let faux = self.emit(SiFaux, 0);
@@ -157,13 +174,13 @@ impl Compilateur {
                         self.emit(Binaire, "<");
                     } else {
                         t.verifier(false, &["test"])?;
-                        debut = self.code.len();
+                        debut = self.ir.code.len();
                         self.expr(t.attr("test")?)?;
                     }
                     let fin = self.emit(SiFaux, 0);
                     self.boucles.push(vec![]);
                     self.bloc(t)?;
-                    let suite = self.code.len();
+                    let suite = self.ir.code.len();
                     if let Some(i) = compteur {
                         self.emit(Charge, i);
                         self.emit(Const, 1);
@@ -174,7 +191,7 @@ impl Compilateur {
                     self.ici(fin);
                     for (i, continuer) in self.boucles.pop().unwrap() {
                         if continuer {
-                            self.code[i].1 = suite.to_string()
+                            self.ir.code[i].1 = suite.to_string()
                         } else {
                             self.ici(i)
                         }
@@ -192,7 +209,7 @@ impl Compilateur {
                 _ => {
                     return Err(erreur(
                         t.position,
-                        format!("<{}> indisponible en H2B, utilisez le mode natif", t.nom),
+                        format!("<{}> indisponible ici, essayez le moteur --rust", t.nom),
                     ))
                 }
             }
@@ -208,12 +225,15 @@ fn nom<'a>(b: &Balise<'a>) -> Resultat<&'a str> {
     Ok(f.texte.trim())
 }
 
-pub(super) fn generer(p: &Balise) -> Resultat<Vec<Instruction>> {
+pub(super) fn generer(p: &Balise, tests: bool, natif: bool) -> Resultat<Programme> {
     if p.nom != "programme" {
         return Err(erreur(p.position, "<programme> attendu"));
     }
     p.verifier(false, &[])?;
-    let mut c = Compilateur::default();
+    let mut c = Compilateur {
+        natif,
+        ..Default::default()
+    };
     let mut corps = vec![];
     for t in &p.enfants {
         match t.nom {
@@ -234,13 +254,14 @@ pub(super) fn generer(p: &Balise) -> Resultat<Vec<Instruction>> {
                     expressions::params(f)?;
                     for param in f.texte.split(',').filter(|s| !s.trim().is_empty()) {
                         let (arg, ty) = param.split_once(':').unwrap();
-                        if ty.trim().starts_with("&mut") {
+                        let modifiable = ty.trim().starts_with("&mut");
+                        if modifiable && !natif {
                             return Err(erreur(
                                 f.position,
                                 "paramètres &mut réservés au mode natif",
                             ));
                         }
-                        args.push(arg.trim());
+                        args.push((arg.trim(), modifiable));
                     }
                 }
                 if let Some(ret) = t.option("retour") {
@@ -250,6 +271,11 @@ pub(super) fn generer(p: &Balise) -> Resultat<Vec<Instruction>> {
                     return Err(erreur(t.position, "fonction en double"));
                 }
                 corps.push((t, id, args));
+            }
+            "test" if tests => {
+                t.verifier(false, &["nom"])?;
+                nom(t)?;
+                corps.push((t, "$test", vec![]));
             }
             "test" => continue,
             _ => {
@@ -264,17 +290,19 @@ pub(super) fn generer(p: &Balise) -> Resultat<Vec<Instruction>> {
         return Err(erreur(0, "principal sans paramètres attendu"));
     }
     for (t, id, args) in corps {
+        c.position = t.position;
         c.locaux.clear();
         c.prochain = 0;
         c.emit(Fonction, format!("{id} {}", args.len()));
-        for arg in args {
-            c.declarer(arg, false);
+        for (arg, modifiable) in args {
+            c.declarer(arg, modifiable);
         }
         c.bloc(t)?;
+        c.position = t.position;
         c.emit(Retour, 0);
     }
     c.emit(Fin, "");
-    Ok(c.code)
+    Ok(c.ir)
 }
 
 struct Analyse<'a, 'b> {
@@ -361,10 +389,17 @@ impl<'a, 'b> Analyse<'a, 'b> {
                 self.c.emit(Unaire, s);
             }
             "&" => {
-                if self.accepter("mut") {
+                let modifiable = self.accepter("mut");
+                if modifiable {
                     self.c.chercher(self.ici(), true)?;
                 }
                 self.expr(11, d + 1)?;
+                if self.c.natif {
+                    self.c
+                        .ir
+                        .emprunts
+                        .insert(self.c.ir.code.len() - 1, modifiable);
+                }
             }
             "vrai" | "faux" => {
                 self.c.emit(Const, s);
@@ -390,7 +425,7 @@ impl<'a, 'b> Analyse<'a, 'b> {
                     } else if !self.c.imports.contains(s)
                         && !matches!(s, "longueur" | "racine" | "abs" | "ln" | "tanh" | "exp")
                     {
-                        return Err(erreur(t.position, format!("fonction H2B inconnue « {s} »")));
+                        return Err(erreur(t.position, format!("fonction inconnue « {s} »")));
                     }
                     (s.into(), n)
                 };

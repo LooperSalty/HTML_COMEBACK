@@ -39,6 +39,10 @@ fn mobile(app: &Application, sortie: &Path) -> io::Result<()> {
 }
 
 fn desktop(app: &Application, sortie: &Path) -> io::Result<()> {
+    if cfg!(all(windows, target_arch = "x86_64")) {
+        let exe = crate::vm::natif::bureau(&app.id, &app.page).map_err(io::Error::other)?;
+        return fs::write(sortie, exe);
+    }
     let source = format!(
         "{}\nconst ID:&str={:?};\nconst PAGE:&str={:?};",
         include_str!("bureau.rs.txt"),

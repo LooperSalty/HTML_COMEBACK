@@ -1,6 +1,7 @@
 // Format H2B v1. Chaque instruction a un opcode, une longueur u32 LE et un opérande UTF-8.
 mod compilation;
 mod execution;
+pub mod natif;
 use crate::{balises, Resultat};
 
 const MAGIC: &[u8] = b"H2B\x01";
@@ -19,7 +20,7 @@ opcodes!(
 struct Instruction(Op, String);
 
 pub fn compiler(source: &str) -> Resultat<Vec<u8>> {
-    let instructions = compilation::generer(&balises::lire(source)?)?;
+    let instructions = compilation::generer(&balises::lire(source)?, false, false)?.code;
     let mut octets = MAGIC.to_vec();
     for Instruction(op, s) in instructions {
         octets.push(op as u8);
